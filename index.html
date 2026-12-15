@@ -29,6 +29,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <label>Carriage<select id="cart"><option>Two-wheel</option><option>Four-wheel</option></select></label></div>
 <div class="pair"><label>Practice focus<select id="focus"><option>Balanced turns</option><option>Right turns</option><option>Left turns</option></select></label>
 <label>Available cones<select id="count"><option>8</option><option>12</option><option>16</option></select></label></div>
+<label>Cone spacing<select id="spacing">
+<option value="35">ADS Training (+35 cm)</option>
+<option value="30">ADS Preliminary (+30 cm)</option>
+<option value="custom">Type your own</option>
+</select></label>
+<label id="customRow" hidden>Full opening (<span class="small"></span>)<input id="opening" type="number" required min="0.01" step="any" inputmode="decimal" placeholder="Distance between cones"></label>
+<label>Wheel track width (<span class="small"></span>)<input id="track" type="number" required min="1" step="any" value="60" inputmode="decimal"></label>
+<small>Measure across the outside of the widest pair of wheels at ground level.</small>
+<p id="gapNote" aria-live="polite"></p>
 <details open><summary>Practice field</summary>
 <div class="row"><label>Length<input id="length" type="number" min="1" step="any" value="240"></label><label>Width<input id="width" type="number" min="1" step="any" value="140"></label></div>
 <label>Units<select id="units"><option>Feet / inches</option><option>Meters / cm</option></select></label>
@@ -36,8 +45,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <details><summary>Turnout profiles</summary>
 <label>Equine name<input id="nickname" placeholder="Optional"></label>
 <label>Turning diameter (<span class="large"></span>)<input type="number" min="1" step="any" id="diameter" value="40"></label>
-<label>Carriage width (<span class="small"></span>)<input id="track" type="number" min="1" step="any" value="60"></label>
-<label>Total added clearance (<span class="small"></span>)<input id="extra" type="number" min="0" step="any" value="30"></label>
 <p>Sample values. Measurements save separately for each equine and carriage.</p></details>
 <button type="button" id="reset">Restore sample setup</button>
 <p id="status"></p></form>

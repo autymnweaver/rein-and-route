@@ -3,12 +3,17 @@ const key='rein-route-v1', controls=['animal','cart','focus','count','length','w
 let data={},variant=0
 try{data=JSON.parse(localStorage.getItem(key))||{}}catch{}
 for(const id of controls)if(data[id]!=null)$(id).value=data[id]
-function profiles(){
- const a=data[$('animal').value]||{}, c=data[$('cart').value]||{}
+function equine(){
+ const a=data[$('animal').value]||{}
  $('nickname').value=a.name||''
  $('diameter').value=a.d??40
+}
+function profiles(){
+ equine()
+ const c=data[$('cart').value]||{}
  $('track').value=c.w??60
- $('extra').value=c.e??30
+ $('spacing').value=c.spacing??(c.e!=null?'custom':'35')
+ $('opening').value=c.opening??(c.e!=null?Number(c.w)+Number(c.e):'')
 }
 profiles()
 const fmt=n=>+n.toFixed(2)
@@ -16,18 +21,25 @@ function render(){
  const metric=$('units').selectedIndex, unit=metric?'m':'ft',small=metric?'cm':'in'
  document.querySelectorAll('.large').forEach(x=>x.textContent=unit)
  document.querySelectorAll('.small').forEach(x=>x.textContent=small)
- const W=+$('length').value,H=+$('width').value,gate=+$('track').value + +$('extra').value
+ const track=+$('track').value, custom=$('spacing').value==='custom'
+ $('customRow').hidden=$('opening').disabled=!custom
+ const gate=custom?+$('opening').value:track+Number($('spacing').value)/(metric?1:2.54)
+ const W=+$('length').value,H=+$('width').value
+ const issue=!$('track').validity.valid?'Enter your wheel track width.':
+ custom&&!$('opening').validity.valid?'Enter the full distance between cones.':
+ gate<=track?'The opening must be wider than your wheel track.':''
+ $('gapNote').textContent=issue||('Inside edge to inside edge: '+fmt(gate)+' '+small+'. '+(custom?'Total clearance: '+fmt(gate-track)+' '+small+'.':'Preset adds '+$('spacing').value+' cm in total.'))
  const n=+$('count').value/4,f=$('focus').selectedIndex
  const r=Math.min(W*.215,H*.26), mid=H/2, gap=gate/(metric?100:12)
  const left=r+W*.085,right=W-left,step=Math.min(W*.052,(right-left)*.18)
  const error=!form.checkValidity()||![W,H,r,gate].every(Number.isFinite)?'Check the field and profile measurements.':2*r<+$('diameter').value?'The end turns are smaller than the selected turning diameter. Increase the field size.':gap>=Math.min(H-2*r,2*r,step*2)?'The gates are too wide for this layout. Check your measurements.':''
- $('warning').textContent=error
- $('plan').hidden=!!error
- $('next').disabled=!!error
+ $('warning').textContent=issue||error
+ $('plan').hidden=!!(issue||error)
+ $('next').disabled=!!(issue||error)
  $('number').textContent='Route '+(variant+1)+' of 2'
  $('title').textContent=['Figure eight','Right-hand oval','Left-hand oval'][f]
- $('info').textContent=[$('nickname').value||$('animal').value,$('cart').value,2*n+' gates',fmt(gate)+' '+small+' opening'].join(' · ')
- if(error)return
+ $('info').textContent=[$('nickname').value||$('animal').value,$('cart').value,2*n+' gates',issue?'':fmt(gate)+' '+small+' opening'].filter(Boolean).join(' · ')
+ if(issue||error)return
  const points=[]
  for(let i=0;i<n;i++)points.push([left+i*step,mid-r])
  for(let i=0;i<n;i++)points.push([right-i*step,mid+r])
@@ -61,8 +73,8 @@ function render(){
  $('rows').innerHTML=''
  points.forEach(([x,y],i)=>{
  const side=y<mid?-1:1
- for(const sign of [-1,1])svg+='<circle cx="'+x+'" cy="'+(y+sign*Math.max(gap/2,10*u))+'" r="'+6*u+'" fill="#f66b1d" stroke="white" stroke-width="'+1.7*u+'"/>'
- const cy=y+side*(Math.max(gap/2,10*u)+23*u)
+ for(const sign of [-1,1])svg+='<circle cx="'+x+'" cy="'+(y+sign*(gap/2+6*u))+'" r="'+6*u+'" fill="#f66b1d" stroke="white" stroke-width="'+1.7*u+'"/>'
+ const cy=y+side*(gap/2+29*u)
  svg+='<circle cx="'+x+'" cy="'+cy+'" r="'+14*u+'" fill="'+(i===seq[0]?'#995020':'#fffef5')+'"/><text x="'+x+'" y="'+cy+'" dy=".35em" text-anchor="middle" font-family="system-ui" font-weight="bold" font-size="'+17*u+'" fill="'+(i===seq[0]?'white':'#164536')+'">'+(i+1)+'</text>'
  $('rows').innerHTML+='<tr><td>'+(i+1)+'</td><td>'+fmt(x)+' '+unit+'</td><td>'+fmt(H-y)+' '+unit+'</td></tr>'
  })
@@ -77,18 +89,25 @@ function render(){
 form.oninput=event=>{
  const id=event.target.id
  if(id==='units'){
+ data[$('cart').value]={w:$('track').value,spacing:$('spacing').value,opening:$('opening').value}
  const m=$('units').selectedIndex,L=m?.3048:1/.3048,S=m?2.54:1/2.54
  for(const key of ['length','width'])$(key).value=fmt($(key).value*L)
  for(const name of ['Horse','Pony']){let a=data[name]??={};a.d=fmt((a.d??40)*L)}
- for(const name of ['Two-wheel','Four-wheel']){let c=data[name]??={};c.w=fmt((c.w??60)*S);c.e=fmt((c.e??30)*S)}
+ for(const name of ['Two-wheel','Four-wheel']){
+  const c=data[name]??={}
+  c.w=fmt((c.w??60)*S)
+  if(c.e!=null)c.e=fmt(c.e*S)
+  if(c.opening)c.opening=fmt(c.opening*S)
  }
- if(['animal','cart','units'].includes(id))profiles()
+ }
+ if(id==='units'||id==='cart')profiles()
+ if(id==='animal')equine()
  if(id==='focus')variant=0
  render()
- if(!form.checkValidity()){$('status').textContent='Invalid measurements. Changes pending.';return}
+ if(!form.checkValidity()||($('spacing').value==='custom'&&+$('opening').value<=+$('track').value)){$('status').textContent='Check measurements to save changes.';return}
  for(const k of controls)data[k]=$(k).value
  data[data.animal]={name:$('nickname').value,d:$('diameter').value}
- data[data.cart]={w:$('track').value,e:$('extra').value}
+ data[data.cart]={w:$('track').value,spacing:$('spacing').value,opening:$('opening').value}
  try{localStorage.setItem(key,JSON.stringify(data));$('status').textContent='Saved in this browser.'}catch{$('status').textContent='Storage unavailable.'}
 }
 $('next').onclick=()=>{variant=1-variant;render()}
