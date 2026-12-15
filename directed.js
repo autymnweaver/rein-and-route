@@ -47,10 +47,30 @@ function withStraights(leg,a,b,run){
  }
  return {...leg,length,point}
 }
-function returnLeg(leg){
- const {a,b}=leg
- return !!leg.detour||Math.cos(bearing(a,b)-a.angle)<-.08
+// Measure continuous sweeps along the actual line, independent of gate IDs.
+// Ignore small heading changes caused by sampling near a tangent.
+const bendCache=new WeakMap()
+function bendsOn(leg){
+ if(bendCache.has(leg.point))return bendCache.get(leg.point)
+ let prev=leg.point(0),heading,sweep=0,left=0,right=0
+ for(let k=1;k<=96;k++){
+  const p=leg.point(k/96),angle=bearing(prev,p)
+  if(k>1){
+   const delta=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading))
+   if(Math.abs(delta)>1e-6){
+    sweep=(delta*sweep<0?0:sweep)+delta
+    left=Math.max(left,-sweep)
+    right=Math.max(right,sweep)
+   }
+  }
+  heading=angle
+  prev=p
+ }
+ const result={left,right,cutback:Math.max(left,right)>=2*Math.PI/3}
+ bendCache.set(leg.point,result)
+ return result
 }
+function returnLeg(leg){return bendsOn(leg).cutback}
 function directedRoutes(track,W,H,gap,diameter,mask,run=0,level=2,finish=false,quick=false){
  const {gates,open}=track,n=gates.length,ids=gates.map((_,i)=>i)
  if(run&&!straightRoom(gates,W,H,gap,run))return []
@@ -98,11 +118,14 @@ function directedRoutes(track,W,H,gap,diameter,mask,run=0,level=2,finish=false,q
  }
  const winners=[]
  const valid=legs=>{
-  if(level===1){
-   const challenges=legs.filter(returnLeg).length
-   return challenges===1||challenges===2
+  if(level<2){
+   const turns=legs.map(bendsOn)
+   const change=turns.some(t=>t.left>=Math.PI/5)&&turns.some(t=>t.right>=Math.PI/5)
+   if(!change)return false
+   const cuts=turns.filter(t=>t.cutback).length
+   if(level===1)return cuts>=2&&cuts<=3
+   return cuts<=2&&legs.every(l=>l.length>=minRadius*1.12&&!l.detour)
   }
-  if(gentle)return legs.every(l=>l.length>=minRadius*1.12&&!l.detour)&&legs.filter(returnLeg).length<=1
   return true
  }
  function visit(start,i,used,legs,cost){

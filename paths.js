@@ -20,7 +20,7 @@ const shapes={
  rail:['Long diagonal',[[0,0],[1,0],[1,.44],[.33,1],[0,1]]]
 }
 const choices=[
- [['waist','eight','wave'],['wave','weave','eight'],['diagonal','bends','weave','slant']],
+ [['eight','waist','wave'],['wave','weave','eight'],['slant','diagonal','bends','weave']],
  [['wave','slant','eight'],['ripple','waist','slant'],['slant','bends','weave']],
  [['slant','bends','ripple'],['bends','cross','slant'],['cross','ripple','hook']]
 ]
@@ -141,7 +141,7 @@ function randomLayout(id,W,H,count,level,focus,diameter,gap){
  const size=Math.min(W,H),pad=Math.max(size*.105,gap*1.05)
  if(size<=2*pad)return
  const sided=focus===1||focus===2
- const group=level===0&&focus!==3?pick(['loop','turn','scallop','loop','sweep']):pick(sided?['loop','scallop','turn','turn']:focus===3?
+ const group=level===0&&focus!==3?pick(['switch','sweep','scallop','crossing','turn','combined']):pick(sided?['loop','scallop','turn','turn']:focus===3?
   ['switch','crossing','switch','combined','scallop']:['switch','crossing','scallop','combined','loop'])
  const depth=[.28,.39,.50][level]
  let coords,name,open=false
@@ -203,7 +203,8 @@ function randomLayout(id,W,H,count,level,focus,diameter,gap){
 }
 function rollLayout(args,current,recent){
  let fallback
- for(let attempt=0;attempt<120;attempt++){
+ const attempts=args[3]===0&&args[4]===3?360:120
+ for(let attempt=0;attempt<attempts;attempt++){
   const id='~'+crypto.getRandomValues(new Uint32Array(1))[0]
   const candidate=randomLayout(id,...args)
   if(!candidate||candidate.id===current?.id)continue

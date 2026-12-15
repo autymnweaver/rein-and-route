@@ -33,7 +33,7 @@ function useCart(){
 }
 function loadSetup(setup,saved=false){
  savedOrder=setup.order||null
- classicRoute=!!(setup.classicRoute||saved&&setup.routeVersion!==2)
+ classicRoute=!!(setup.classicRoute||saved&&setup.routeVersion!==3)
  layoutId=setup.layoutId??(saved?'legacy':'')
  $('difficulty').value=setup.difficulty??0
  $('finish').checked=setup.finish??(classicRoute&&!setup.flips&&!(shapes[layoutId]?.[2])&&!setup.variant)
@@ -48,12 +48,12 @@ function loadSetup(setup,saved=false){
  const oldReverse=!setup.routeVersion&&setup.variant&&setup.focus==='Balanced turns'
  flips=oldReverse?(1<<(Number(setup.count)/2))-1:setup.flips||0
  variant=setup.routeVersion?setup.variant||0:0
- if(!saved&&setup.routeVersion!==2&&+setup.difficulty===2&&variant===0)variant=-1
+ if(!saved&&setup.routeVersion!==3&&+setup.difficulty===2&&variant===0)variant=-1
  $('notice').textContent=''
  render()
 }
 function snapshot(){
- return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant,layoutId,flips,classicRoute,order:availableRoutes[variant]?orderOf(availableRoutes[variant]).join(''):null,finish:$('finish').checked,routeVersion:2}
+ return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant,layoutId,flips,classicRoute,order:availableRoutes[variant]?orderOf(availableRoutes[variant]).join(''):null,finish:$('finish').checked,routeVersion:3}
 }
 function persist(){
  if(!routeCount||!form.checkValidity()||($('spacing').value==='custom'&&+$('opening').value<=+$('track').value)){

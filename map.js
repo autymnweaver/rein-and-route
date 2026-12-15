@@ -130,7 +130,7 @@ function draw(track,W,H,gap,unit,level,focus){
  })
  $('highlight').textContent=routeCount?'Tap a gate number to highlight its next leg.':''
  $('cue').textContent=routeCount?'Start at '+(order[0]+1)+'. '+(open?'Finish at '+(order.at(-1)+1)+'. ':'Return to the starting gate. ')+'Follow the gate arrows. '+(routeCount>1?'Next route keeps every gate facing the same way.':'Only one route found with these directions.'):'The arrows show the current entry directions.'
- if(level===1&&!classicRoute&&legs.length)$('cue').textContent+=' Return or detour: '+legs.filter(returnLeg).map(l=>l.from+' → '+l.to).join(', ')+'.'
+ if(level<2&&!classicRoute&&legs.some(returnLeg))$('cue').textContent+=' Cutback legs: '+legs.filter(returnLeg).map(l=>l.from+' → '+l.to).join(', ')+'.'
  $('scale').textContent=W+' × '+H+' '+unit
  $('instructions').textContent='Measure from the bottom-left corner in '+unit+'. Gate centers are listed first. Use the cone coordinates below for angled gates.'
  $('pairs').hidden=false

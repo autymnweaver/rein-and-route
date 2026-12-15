@@ -22,7 +22,7 @@ function render(){
  const left=r+W*.085,right=W-left,step=Math.min(W*.052,(right-left)*.18)
  const error=!form.checkValidity()||![W,H,r,gate].every(Number.isFinite)?'Check the field and profile measurements.':2*r<diameter?'The end turns are smaller than the selected turning diameter. Increase the field size.':gap>=Math.min(H-2*r,2*r,step*2)?'The gates are too wide for this layout. Check your measurements.':''
  const level=+$('difficulty').value
- $('difficultyHint').textContent=['Wide bends and generous gate spacing.','One or two returns or detours around gates.','Multiple changes of line, crossings and angled returns.'][level]
+ $('difficultyHint').textContent=['Wide arcs, left and right bends, and room for cutbacks.','Two or three cutbacks with changes of direction.','Multiple changes of line, crossings and angled returns.'][level]
  $('difficulty').setAttribute('aria-valuetext',levels[level])
  Array.from($('levels').children).forEach((el,i)=>el.classList.toggle('active',i===level))
  const legacy=layoutId==='legacy'
