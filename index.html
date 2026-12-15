@@ -33,9 +33,9 @@ dialog form{border:0}textarea{display:block;margin-top:6px;width:100%;resize:ver
 #difficulty{padding:0;margin:12px 0 4px;accent-color:#18543f;cursor:pointer}
 #levels{display:flex;justify-content:space-between;font-size:12px;color:#53695e}
 #levels .active{color:#123e32;font-weight:bold}
-#tools{margin-top:16px;flex-wrap:wrap;gap:6px}
+#tools{justify-content:flex-start;margin-top:16px;flex-wrap:wrap;gap:6px}
 #tools button{padding:8px 12px}
-#distances[aria-pressed=true]{background:#18543f;color:white}
+#numberMode{display:flex;flex-wrap:wrap;gap:6px 22px;margin:15px 0}#numberMode label{flex:none;max-width:100%;margin:0;min-height:32px}#numberMode input{flex:none}
 #title{overflow-wrap:anywhere}
 .map{margin-top:10px}
 #field text{font-family:system-ui}
@@ -80,13 +80,6 @@ section.picking :is(#next,#tools,#reroute,#notice,#numberMode,#directions,#order
 <label>Difficulty<input id="difficulty" type="range" min="0" max="2" step="1" value="0"></label>
 <div id="levels"><span>Beginner</span><span>Intermediate</span><span>Advanced</span></div>
 <small id="difficultyHint"></small>
-<label class="finish"><input id="finish" type="checkbox">Finish at the starting gate</label>
-<label>Planned gait<select id="gait"><option>General practice</option><option>Trot</option><option>Canter</option></select></label>
-<div id="pace" hidden>
-<label>Minimum turn diameter (<span class="large"></span>)<input id="turnSpace" type="number" min="0.01" step="any" required inputmode="decimal"></label>
-<label>Straight approach and exit (<span class="large"></span> each)<input id="run" type="number" min="0.01" step="any" required inputmode="decimal"></label>
-<small id="paceHint"></small>
-</div>
 <label>Available cones<select id="count"><option>8</option><option>12</option><option>16</option></select></label>
 <label>Cone spacing<select id="spacing">
 <option value="35">ADS Training (+35 cm)</option>
@@ -106,7 +99,7 @@ section.picking :is(#next,#tools,#reroute,#notice,#numberMode,#directions,#order
 <section><div class="row"><div><div class="tag" id="number"></div><h2 id="title"></h2></div><button class="primary" id="next">Next route ↻</button></div>
 <p id="info"></p><div id="warning" role="alert">Loading course… If this message stays here, refresh the page while online.</div>
 <div class="actions"><button class="primary" id="save">Save course</button><button id="browse">My courses</button><button id="print" onclick="window.print()">Print plan</button></div>
-<p id="notice" role="status"></p><div id="plan"><div class="row" id="tools"><button class="primary" id="layout">Random layout</button><button id="previous">Previous layout</button><button id="distances" aria-pressed="false">Show distances</button></div>
+<p id="notice" role="status"></p><div id="plan"><div class="row" id="tools"><button class="primary" id="layout">Random layout</button><button id="previous">Previous layout</button></div>
 <div class="actions" id="reroute"><button id="complex">More crossings</button><button id="choose">Choose gate order</button></div>
 <p id="pickHint" hidden>Tap the green gate numbers in driving order. Gray gates are unavailable for the next step.</p>
 <div class="map"><svg id="field" role="img" aria-label="Course diagram with red and white cones and arrows showing travel direction"></svg></div>
@@ -118,7 +111,11 @@ section.picking :is(#next,#tools,#reroute,#notice,#numberMode,#directions,#order
 <small id="renumber"></small>
 </div>
 <div class="row"><small id="scale"></small><small><span class="dot white"></span> White left &nbsp; <span class="dot red"></span> Red right</small></div>
-<label class="finish" id="numberMode"><input id="fixedNumbers" type="checkbox">Keep gate numbers fixed when changing routes</label>
+<div id="numberMode" role="group" aria-label="Course options">
+<label class="finish"><input id="fixedNumbers" type="checkbox">Keep gate numbers fixed when changing routes</label>
+<label class="finish"><input id="finish" type="checkbox">Finish at the starting gate</label>
+<label class="finish"><input id="distances" type="checkbox">Show distances</label>
+</div>
 <details id="directions"><summary>Swap cone colors</summary><p>Choose a gate to reverse its direction. Its cones stay in place. Highlighted gates have been reversed.</p><div class="actions" id="switches"></div><div class="actions"><button id="all">Swap all</button><button id="restore">Reset directions</button></div></details>
 <div id="order" aria-live="polite"></div><small id="highlight"></small><p id="cue"></p>
 <details id="measure"><summary>Gate measurements</summary><p id="instructions"></p>
@@ -131,4 +128,4 @@ section.picking :is(#next,#tools,#reroute,#notice,#numberMode,#directions,#order
 <div id="fields"></div><p role="alert" id="problem"></p>
 <div class="actions"><button class="primary" id="submit">Save</button></div>
 </form></dialog>
-<script src="stable.js?v=11"></script><script src="paths.js?v=11"></script><script src="directed.js?v=11"></script><script src="map.js?v=11"></script><script src="app.js?v=11"></script></body></html>
+<script src="stable.js?v=12"></script><script src="paths.js?v=12"></script><script src="directed.js?v=12"></script><script src="map.js?v=12"></script><script src="app.js?v=12"></script></body></html>

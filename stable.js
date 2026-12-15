@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id), form=$('settings')
-const key='rein-route-stable-v2', controls=['animal','cart','focus','count','length','width','units','track','spacing','opening','diameter','difficulty','gait','turnSpace','run']
+const key='rein-route-stable-v2', controls=['animal','cart','focus','count','length','width','units','track','spacing','opening','diameter','difficulty']
 const fmt=n=>+n.toFixed(2)
 function initial(old={}){
  const metric=old.units==='Meters / cm'
@@ -37,8 +37,6 @@ function loadSetup(setup,saved=false){
  layoutId=setup.layoutId??(saved?'legacy':'')
  $('difficulty').value=setup.difficulty??0
  $('finish').checked=setup.finish??(classicRoute&&!setup.flips&&!(shapes[layoutId]?.[2])&&!setup.variant)
- $('gait').selectedIndex=0
- $('turnSpace').value=$('run').value=''
  selectProfiles()
  $('animal').value=setup.animal
  $('cart').value=setup.cart
@@ -70,21 +68,18 @@ function storeData(){
 function convert(metric){
  const L=metric ? 0.3048 : 1/0.3048,S=metric?2.54:1/2.54
  const scale=(obj,id,factor)=>{if(obj[id])obj[id]=fmt(obj[id]*factor)}
- for(const id of ['length','width','diameter','turnSpace','run'])scale($(id),'value',L)
+ for(const id of ['length','width','diameter'])scale($(id),'value',L)
  for(const id of ['track','opening'])scale($(id),'value',S)
  for(const h of data.horses)scale(h,'d',L)
  for(const c of data.carts)for(const id of ['w','opening','overall','shafts','wheelbase','bodyWidth'])scale(c,id,S)
 }
-form.oninput=e=>{
+form.oninput=$('finish').oninput=e=>{
  const id=e.target.id
- if(['focus','difficulty','count','finish','gait'].includes(id))classicRoute=false
+ if(['focus','difficulty','count','finish'].includes(id))classicRoute=false
  if(id==='spacing'&&$('spacing').value==='custom'&&!$('opening').value){
   $('opening').value=fmt(+$('track').value+Number(carriage().spacing==='30'?30:35)/($('units').selectedIndex?1:2.54))
  }
- if(['gait','animal','cart'].includes(id)){
-  $('turnSpace').value=$('run').value=''
- }
- if(['gait','turnSpace','run','finish'].includes(id))variant=-1
+ if(id==='finish')variant=-1
  if(id==='units')convert($('units').selectedIndex)
  if(id==='animal')$('diameter').value=horse().d
  if(id==='cart')useCart()

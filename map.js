@@ -1,10 +1,7 @@
 const levels=['Beginner','Intermediate','Advanced']
-let routeCount=0,showDistances=false,options=[]
-$('distances').onclick=()=>{
- showDistances=!showDistances
- $('distances').setAttribute('aria-pressed',showDistances)
- $('distances').textContent=showDistances?'Hide distances':'Show distances'
- $('dimensions')?.setAttribute('visibility',showDistances?'visible':'hidden')
+let routeCount=0,options=[]
+$('distances').onchange=()=>{
+ $('dimensions')?.setAttribute('visibility',$('distances').checked?'visible':'hidden')
 }
 // Keep stable gate IDs in route search and storage. Convert only for display.
 let gateNumbers=[]
@@ -60,7 +57,7 @@ function legLabels(legs,unit,u,obstacles){
   labels+='<g transform="translate('+x+' '+y+')"><rect x="'+(-width/2)+'" y="'+(-14*u)+'" width="'+width+'" height="'+28*u+'" rx="'+6*u+'" fill="#fff9df" stroke="#a48245" stroke-width="'+u+'"/><text text-anchor="middle" dy=".34em" font-size="'+17*u+'" font-weight="600" fill="#44341a">'+label+'</text></g>'
   obstacles.push({x,y,w:width/2,h:14*u})
  }
- $('field').insertAdjacentHTML('beforeend','<g id="dimensions" visibility="'+(showDistances?'visible':'hidden')+'">'+labels+'</g>')
+ $('field').insertAdjacentHTML('beforeend','<g id="dimensions" visibility="'+($('distances').checked?'visible':'hidden')+'">'+labels+'</g>')
  $('scale').textContent+=' · Route ≈ '+measure(total)
 }
 function swap(mask){

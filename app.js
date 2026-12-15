@@ -7,13 +7,8 @@ function render(){
  $('customRow').hidden=$('opening').disabled=!custom
  const gate=custom?+$('opening').value:track+Number($('spacing').value)/(metric?1:2.54)
  const W=+$('length').value,H=+$('width').value
- const paced=$('gait').selectedIndex>0
- $('pace').hidden=$('turnSpace').disabled=$('run').disabled=!paced
- const run=paced?+$('run').value:0
- const diameter=Math.max(+$('diameter').value,paced?+$('turnSpace').value:0)
- $('paceHint').textContent='Use measurements for this turnout at the planned gait. The horse profile sets a minimum diameter of '+$('diameter').value+' '+unit+'.'
- const issue=paced&&(!run||!+$('turnSpace').value)?'Enter turn diameter and straight distance for this gait.':
- !$('track').validity.valid?'Enter your wheel track width.':
+ const diameter=+$('diameter').value
+ const issue=!$('track').validity.valid?'Enter your wheel track width.':
  custom&&!$('opening').validity.valid?'Enter the full distance between cones.':
  gate<=track?'The opening must be wider than your wheel track.':''
  $('gapNote').textContent=issue||('Inside edge to inside edge: '+fmt(gate)+' '+small+'. '+(custom?'Total clearance: '+fmt(gate-track)+' '+small+'.':'Preset adds '+$('spacing').value+' cm in total.'))
@@ -27,7 +22,7 @@ function render(){
  Array.from($('levels').children).forEach((el,i)=>el.classList.toggle('active',i===level))
  const legacy=layoutId==='legacy'
  const problem=legacy?error:(!form.checkValidity()||W<=0||H<=0?'Check the field and profile measurements.':'')
- layoutArgs=[W,H,2*n,level,f,diameter,gap,run,$('finish').checked]
+ layoutArgs=[W,H,2*n,level,f,diameter,gap,0,$('finish').checked]
  if(historyKey!==layoutArgs.join('|')){
   historyKey=layoutArgs.join('|')
   pastLayouts=[]
@@ -39,7 +34,7 @@ function render(){
  $('layout').disabled=!!invalid
  $('previous').disabled=!!invalid||!pastLayouts.length
 
- const preview=!paced&&invalid&&$('field').childElementCount>0
+ const preview=invalid&&$('field').childElementCount>0
  $('warning').textContent=invalid+(preview?' Showing the last valid plan.':'')
  $('plan').hidden=!!invalid&&!preview
  $('directions').hidden=$('measure').hidden=!!invalid
@@ -50,10 +45,9 @@ function render(){
  $('title').textContent=['Figure eight','Right-hand oval','Left-hand oval'][f]
  $('info').textContent=[horse().name,carriage().name,2*n+' gates',issue?'':fmt(gate)+' '+small+' opening'].filter(Boolean).join(' · ')
 
- if(paced)$('info').textContent+=' · '+$('gait').value+' · Turns Ø ≥ '+fmt(diameter)+' '+unit+' · Straight '+fmt(run)+' '+unit+' each side'
  if(!legacy){
   let selected=options.find(o=>o.id===layoutId)||options[0]
-  if(!layoutId&&!directedRoutes(selected,W,H,gap,diameter,0,run,level,$('finish').checked,true).length){
+  if(!layoutId&&!directedRoutes(selected,W,H,gap,diameter,0,0,level,$('finish').checked,true).length){
    selected=rollLayout(layoutArgs,null,[])||selected
   }
   if(layoutId&&layoutId!==selected.id){flips=0;variant=-1}
