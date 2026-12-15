@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id), form=$('settings')
-const key='rein-route-stable-v2', controls=['animal','cart','focus','count','length','width','units','track','spacing','opening','diameter']
+const key='rein-route-stable-v2', controls=['animal','cart','focus','count','length','width','units','track','spacing','opening','diameter','difficulty']
 const fmt=n=>+n.toFixed(2)
 function initial(old={}){
  const metric=old.units==='Meters / cm'
@@ -14,7 +14,7 @@ function guest(){
  try{return JSON.parse(localStorage.getItem(key))||initial(JSON.parse(localStorage.getItem('rein-route-v1'))||{})}
  catch{return initial()}
 }
-let data=guest(),variant=0
+let data=guest(),variant=0,layoutId=""
 const horse=()=>data.horses.find(h=>h.id===$('animal').value)
 const carriage=()=>data.carts.find(c=>c.id===$('cart').value)
 function selectProfiles(){
@@ -30,7 +30,9 @@ function useCart(){
  $('spacing').value=c.spacing
  $('opening').value=c.opening
 }
-function loadSetup(setup){
+function loadSetup(setup,saved=false){
+ layoutId=setup.layoutId??(saved?'legacy':'')
+ $('difficulty').value=setup.difficulty??0
  selectProfiles()
  $('animal').value=setup.animal
  $('cart').value=setup.cart
@@ -42,7 +44,7 @@ function loadSetup(setup){
  render()
 }
 function snapshot(){
- return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant}
+ return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant,layoutId}
 }
 function persist(){
  if(!form.checkValidity()||($('spacing').value==='custom'&&+$('opening').value<=+$('track').value)){
@@ -72,7 +74,7 @@ form.oninput=e=>{
  if(id==='units')convert($('units').selectedIndex)
  if(id==='animal')$('diameter').value=horse().d
  if(id==='cart')useCart()
- if(id==='focus')variant=0
+ if(['count','difficulty','focus'].includes(id)){variant=0;layoutId=''}
  if(['track','spacing','opening'].includes(id)&&$('track').validity.valid&&
     ($('spacing').value!=='custom'||+$('opening').value>+$('track').value)){
   Object.assign(carriage(),{w:+$('track').value,spacing:$('spacing').value,opening:$('opening').value})
@@ -153,7 +155,7 @@ function library(){
   const s=course.setup,entry=document.createElement('article')
   const title=document.createElement('strong'),detail=document.createElement('p')
   title.textContent=course.name
-  detail.textContent=[data.horses.find(x=>x.id===s.animal).name,data.carts.find(x=>x.id===s.cart).name,s.focus,s.count+' cones'].join(' · ')
+  detail.textContent=[data.horses.find(x=>x.id===s.animal).name,data.carts.find(x=>x.id===s.cart).name,s.focus,levels[s.difficulty||0],s.count+' cones'].join(' · ')
   entry.append(title,detail)
   function button(text,fn){
    const b=document.createElement('button')
@@ -161,7 +163,7 @@ function library(){
   }
   button('Open',()=>{
    if(s.units!==$('units').value)convert(s.units==='Meters / cm')
-   loadSetup(s)
+   loadSetup(s,true)
    $('notice').textContent='Opened “'+course.name+'” with its saved measurements.'
    persist()
    $('panel').close()
