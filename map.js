@@ -6,6 +6,9 @@ $('distances').onclick=()=>{
  $('distances').textContent=showDistances?'Hide distances':'Show distances'
  $('dimensions')?.setAttribute('visibility',showDistances?'visible':'hidden')
 }
+// Keep stable gate IDs in route search and storage. Convert only for display.
+let gateNumbers=[]
+$('fixedNumbers').onchange=()=>render()
 let layoutArgs=[],activeTrack,historyKey='',pastLayouts=[],recentGates=[]
 let ranking=[],lastCalculated='',availableRoutes=[],routeKey='',seenRoutes=new Set()
 $('layout').onclick=()=>{
@@ -91,17 +94,22 @@ function draw(track,W,H,gap,unit,level,focus){
   variant=-1
   variant=level===2&&routeCount>1?challengingRoute():0
  }
- const legs=routes[variant]||[]
+ const physical=routes[variant]||[]
+ const fixed=$('fixedNumbers').checked
+ const displayIds=physical.length&&!fixed?[...new Set(orderOf(physical))].map(id=>id-1):gates.map((_,i)=>i)
+ gateNumbers=[]
+ displayIds.forEach((id,i)=>gateNumbers[id]=i+1)
+ const legs=physical.map(l=>({...l,from:gateNumbers[l.from-1],to:gateNumbers[l.to-1]}))
  const order=legs.length?[legs[0].from-1,...legs.map(l=>l.to-1)]:[]
  const open=order[0]!==order.at(-1)
  $('next').disabled=$('complex').disabled=$('choose').disabled=routeCount<2
  $('directions').hidden=false
  $('complex').hidden=level===0
- $('switches').replaceChildren(...gates.map((g,i)=>{
+ $('switches').replaceChildren(...displayIds.map((id,i)=>{
   const button=document.createElement('button')
   button.textContent='Gate '+(i+1)
-  button.setAttribute('aria-pressed',!!(flips&(1<<i)))
-  button.onclick=()=>{swap(flips^(1<<i));$('switches').children[i].focus({preventScroll:true})}
+  button.setAttribute('aria-pressed',!!(flips&(1<<id)))
+  button.onclick=()=>{swap(flips^(1<<id));$('switches').children[gateNumbers[id]-1].focus({preventScroll:true})}
   return button
  }))
  if(!routeCount){
@@ -138,7 +146,8 @@ function draw(track,W,H,gap,unit,level,focus){
   obstacles.push({x:p.x,y:p.y,w:8*u,h:8*u})
  }
  const pair=p=>fmt(p.x)+' / '+fmt(H-p.y)
- gates.forEach((g,i)=>{
+ displayIds.forEach((id,i)=>{
+  const g=gates[id]
   svg+='<path class="entry" transform="translate('+g.x+' '+g.y+') rotate('+(g.angle*180/Math.PI)+') scale('+u+')" d="M-10 -6 L10 0 -10 6Z" stroke="#fff" stroke-width="1" fill="#113d30"/>'
   obstacles.push({...g,w:11*u,h:11*u})
   const normal=g.angle+Math.PI/2
@@ -173,8 +182,8 @@ function showRoute(index){
 }
 $('choose').onclick=()=>{
  let prefix=[]
- const all=availableRoutes.map(orderOf)
- panel('Choose gate order','<p>Pick gates in driving order. Only choices that can finish a full route are enabled.</p><p id="pickOrder" aria-live="polite"></p><div class="actions" id="pickGates"></div><div class="actions"><button type="button" id="undoGate">Undo</button><button type="button" id="clearGates">Start over</button></div><p id="matches"></p>','Use route',()=>{
+ const all=availableRoutes.map(legs=>orderOf(legs).map(id=>gateNumbers[id-1]))
+ panel('Choose gate order','<p>Pick gates using the current map numbers. '+($('fixedNumbers').checked?'Numbers will stay fixed.':'The new route will be numbered in driving order.')+' Only choices that can finish a full route are enabled.</p><p id="pickOrder" aria-live="polite"></p><div class="actions" id="pickGates"></div><div class="actions"><button type="button" id="undoGate">Undo</button><button type="button" id="clearGates">Start over</button></div><p id="matches"></p>','Use route',()=>{
   const index=all.findIndex(order=>prefix.every((v,i)=>order[i]===v))
   if(index<0)return
   $('panel').close()

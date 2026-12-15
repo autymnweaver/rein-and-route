@@ -53,6 +53,7 @@ button:disabled{opacity:.55;cursor:default}
 #order button[aria-pressed=true]{background:#124ebe}
 @media print{#order button{display:inline-block}#highlight{display:none}.leg{opacity:1!important;stroke:#18543f!important}}
 .finish{display:flex;align-items:center;gap:9px;cursor:pointer}.finish input{width:19px;height:19px;margin:0;accent-color:#18543f}
+@media print{#numberMode{display:none}}
 </style></head>
 <body><header><nav><div class="brand"><img src="192.png" alt="">Rein &amp; Route</div><span id="accountName">Guest</span></nav></header>
 <main><div class="intro"><div class="tag">Carriage driving &nbsp; / &nbsp; Course planner</div><h1>Cones practice</h1></div>
@@ -96,6 +97,7 @@ button:disabled{opacity:.55;cursor:default}
 <div class="actions" id="reroute"><button id="complex">More crossings</button><button id="choose">Choose gate order</button></div>
 <div class="map"><svg id="field" role="img" aria-label="Course diagram with red and white cones and arrows showing travel direction"></svg></div>
 <div class="row"><small id="scale"></small><small><span class="dot white"></span> White left &nbsp; <span class="dot red"></span> Red right</small></div>
+<label class="finish" id="numberMode"><input id="fixedNumbers" type="checkbox">Keep gate numbers fixed when changing routes</label>
 <details id="directions"><summary>Swap cone colors</summary><p>Choose a gate to reverse its direction. Its cones stay in place. Highlighted gates have been reversed.</p><div class="actions" id="switches"></div><div class="actions"><button id="all">Swap all</button><button id="restore">Reset directions</button></div></details>
 <div id="order" aria-live="polite"></div><small id="highlight"></small><p id="cue"></p>
 <details id="measure"><summary>Gate measurements</summary><p id="instructions"></p>
@@ -108,4 +110,4 @@ button:disabled{opacity:.55;cursor:default}
 <div id="fields"></div><p role="alert" id="problem"></p>
 <div class="actions"><button class="primary" id="submit">Save</button></div>
 </form></dialog>
-<script src="stable.js?v=7"></script><script src="paths.js?v=7"></script><script src="directed.js?v=7"></script><script src="map.js?v=7"></script><script src="app.js?v=7"></script></body></html>
+<script src="stable.js?v=8"></script><script src="paths.js?v=8"></script><script src="directed.js?v=8"></script><script src="map.js?v=8"></script><script src="app.js?v=8"></script></body></html>
