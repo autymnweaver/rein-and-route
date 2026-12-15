@@ -126,6 +126,11 @@ function draw(track,W,H,gap,unit,level,focus){
    line.style.opacity=active&&j!==i ? .16 : 1
    line.style.stroke=active&&i===j?'#124ebe':'#18543f'
   })
+  $('field').querySelectorAll('.routeArrow').forEach(arrow=>{
+   const selected=Number(arrow.dataset.leg)===i
+   arrow.style.opacity=active&&!selected ? .16 : 1
+   arrow.style.fill=active&&selected?'#124ebe':'#124a39'
+  })
   $('highlight').textContent=active?'Gate '+legs[i].from+' → '+legs[i].to+' · '+fmt(legs[i].length)+' '+unit+' · Tap again for the full route.':'Tap a gate number to highlight its next leg.'
  })
  $('highlight').textContent=routeCount?'Tap a gate number to highlight its next leg.':''
@@ -140,11 +145,6 @@ function draw(track,W,H,gap,unit,level,focus){
  svg+='<rect width="'+W+'" height="'+H+'" fill="url(#grass)" stroke="#809b75" stroke-dasharray="'+5*u+'"/>'
  const line=legs.flatMap(l=>Array.from({length:121},(_,i)=>l.point(i/120)))
  for(let i=0;i<legs.length;i++)svg+='<polyline class="leg" points="'+line.slice(i*121,i*121+121).map(p=>p.x.toFixed(4)+','+p.y.toFixed(4)).join(' ')+'" fill="none" stroke="#18543f" stroke-width="'+3*u+'" stroke-linejoin="round"/>'
- for(const leg of legs){
-  const p=leg.point(.45),angle=bearing(leg.point(.449),leg.point(.451))
-  svg+='<path class="routeArrow" transform="translate('+p.x+' '+p.y+') rotate('+(angle*180/Math.PI)+') scale('+u+')" d="M-8 -7 L9 0 -8 7Z" fill="#124a39"/>'
-  obstacles.push({x:p.x,y:p.y,w:8*u,h:8*u})
- }
  const pair=p=>fmt(p.x)+' / '+fmt(H-p.y)
  displayIds.forEach((id,i)=>{
   const g=gates[id]
@@ -167,6 +167,7 @@ function draw(track,W,H,gap,unit,level,focus){
   const start=i===order[0]
   svg+='<circle class="badge" cx="'+pos.x+'" cy="'+pos.y+'" r="'+14*u+'" fill="'+(start?'#995020':'#fffef5')+'"/><text x="'+pos.x+'" y="'+pos.y+'" dy=".35em" text-anchor="middle" font-weight="bold" font-size="'+18*u+'" fill="'+(start?'white':'#164536')+'">'+(i+1)+'</text><circle cx="'+pos.x+'" cy="'+pos.y+'" r="'+24*u+'" fill="transparent"/></g>'
  })
+ svg+=routeArrows(legs,line,u,obstacles)
  $('field').setAttribute('viewBox',[-35*u,-18*u,W+70*u,H+36*u].join(' '))
  $('field').innerHTML=svg
  if(classicRoute)$('cue').textContent+=' Older saved route. Change the difficulty to apply the new level settings.'
@@ -264,4 +265,43 @@ $('complex').onclick=()=>{
  if(seenRoutes.size>=routeCount)seenRoutes.clear()
  seenRoutes.add(variant)
  showRoute(challengingRoute())
+}
+
+// Check the actual rendered segments, including distant parts of the same
+// leg. Ignore only the short stretch of line directly under the arrow.
+function routeArrows(legs,line,u,obstacles){
+ let svg=''
+ for(const [i,leg] of legs.entries()){
+  let best=null
+  for(let k=8;k<=112;k+=2){
+   const p=line[i*121+k]
+   let room=50*u
+   for(const q of obstacles){
+    room=Math.min(room,Math.max(Math.abs(q.x-p.x)-q.w,Math.abs(q.y-p.y)-q.h))
+   }
+   for(let j=0;j<line.length-1&&room>10*u;j++){
+    const step=j%121
+    if(step===120)continue
+    if(Math.floor(j/121)===i&&Math.abs(step+.5-k)*leg.length/120<54*u)continue
+    const a=line[j],b=line[j+1]
+    const dx=b.x-a.x,dy=b.y-a.y
+    const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)))
+    room=Math.min(room,Math.sqrt((p.x-a.x-t*dx)**2+(p.y-a.y-t*dy)**2))
+   }
+   if(room<14*u)continue
+   const t=k/120
+   const angle=bearing(leg.point(t-.001),leg.point(t+.001))
+   const span=Math.min(.06,16*u/leg.length)
+   const bend=1-Math.cos(bearing(leg.point(t-span),p)-bearing(p,leg.point(t+span)))
+   const score=room/u-30*Math.abs(t-.5)-90*bend
+   if(!best||score>best.score)best={p,angle,room,score}
+  }
+  // A crowded leg still has its entry arrows at the gates.
+  if(!best)continue
+  const {p,angle,room}=best
+  const scale=Math.min(u,room/20)
+  svg+='<path class="routeArrow" data-leg="'+i+'" transform="translate('+p.x+' '+p.y+') rotate('+(angle*180/Math.PI)+') scale('+scale+')" d="M-10 -8 L11 0 -10 8Z" fill="#124a39" stroke="#fffef5" stroke-width="2" stroke-linejoin="round"/>'
+  obstacles.push({x:p.x,y:p.y,w:14*scale,h:14*scale})
+ }
+ return svg
 }
