@@ -26,7 +26,7 @@ function render(){
  const preview=invalid&&$('field').childElementCount>0
  $('warning').textContent=invalid+(preview?' Showing the last valid plan.':'')
  $('plan').hidden=!!invalid&&!preview
- $('measure').hidden=!!invalid
+ $('directions').hidden=$('measure').hidden=!!invalid
  $('summary').textContent=[horse().level,horse().goals].filter(Boolean).join(' · ')
  $('save').disabled=$('print').disabled=$('next').disabled=!!invalid
  if(invalid)return
@@ -36,6 +36,7 @@ function render(){
 
  if(!legacy){
   const selected=options.find(o=>o.id===layoutId)||options[0]
+  if(layoutId&&layoutId!==selected.id){flips=0;variant=0}
   layoutId=selected.id
   draw(selected,W,H,gap,unit,level,f)
   return
@@ -54,48 +55,29 @@ function render(){
  const group=(start,end)=>Array.from({length:end-start},(_,i)=>i+start)
  const A=group(0,k),B=group(k,n),C=group(n,n+k),D=group(n+k,2*n)
  let seq=f?[...A,...B,...C,...D]:[...A,...C.slice().reverse(),...B.slice().reverse(),...D]
- if(f===2||(!f&&variant))seq.reverse()
- if(f&&variant)seq.push(...seq.splice(0,n))
- const u=Math.min(W/760,H/380,step/34)
- let svg='<defs><pattern id="grass" width="'+W/10+'" height="'+H+'" patternUnits="userSpaceOnUse"><rect width="'+W/20+'" height="'+H+'" fill="#cfe1bf"/></pattern></defs>'
- svg+='<rect width="'+W+'" height="'+H+'" fill="url(#grass)" stroke="#809b75" stroke-dasharray="'+5*u+'"/>'
- let path='M'+points[seq[0]], arrows=''
+ if(f===2)seq.reverse()
+
+
+ const gates=points.map(([x,y])=>({x,y}))
  seq.forEach((id,i)=>{
- const [x,y]=points[id],[X,Y]=points[seq[(i+1)%seq.length]]
- const offset=path.length
+  const [x,y]=points[id],[X,Y]=points[seq[(i+1)%seq.length]]
+  let path='M'+x+','+y
  const arc=Math.abs(X-x)<.00001&&y!==Y
  const dir=arc?(x<W/2?-1:1):Math.sign(X-x)
+ gates[id].angle=dir>0?0:Math.PI
  if(arc)path+=' A'+r+' '+r+' 0 0 '+((Y-y)*dir>0?1:0)+' '+X+' '+Y
  else if(y===Y)path+=' L'+X+' '+Y
  else path+=' C'+(x+(X-x)*.43)+' '+y+' '+(X-(X-x)*.43)+' '+Y+' '+X+' '+Y
  const segment=document.createElementNS('http://www.w3.org/2000/svg','path')
- segment.setAttribute('d','M'+x+','+y+path.slice(offset))
+ segment.setAttribute('d',path)
  const length=segment.getTotalLength()
  oldLegs.push({a:{x,y},b:{x:X,y:Y},from:id+1,to:seq[(i+1)%seq.length]+1,length,point:t=>segment.getPointAtLength(t*length)})
- let ax=arc?x+dir*r:x+(X-x)*.5,ay=arc?mid:y,angle=arc?90*Math.sign(Y-y):dir>0?0:180
- if(!arc&&y!==Y){ax=x;ay=y}
- arrows+='<path transform="translate('+ax+' '+ay+') rotate('+angle+') scale('+u+')" d="M-8 -7 L9 0 -8 7Z" fill="#124a39"/>'
  })
- svg+='<path d="'+path+'" stroke="#18543f" stroke-width="'+3*u+'" fill="none"/>'+arrows
- $('rows').innerHTML=''
- points.forEach(([x,y],i)=>{
- const side=y<mid?-1:1
- for(const sign of [-1,1])svg+='<circle cx="'+x+'" cy="'+(y+sign*(gap/2+6*u))+'" r="'+6*u+'" fill="#f66b1d" stroke="white" stroke-width="'+1.7*u+'"/>'
- const cy=y+side*(gap/2+29*u)
- svg+='<circle cx="'+x+'" cy="'+cy+'" r="'+14*u+'" fill="'+(i===seq[0]?'#995020':'#fffef5')+'"/><text x="'+x+'" y="'+cy+'" dy=".35em" text-anchor="middle" font-family="system-ui" font-weight="bold" font-size="'+17*u+'" fill="'+(i===seq[0]?'white':'#164536')+'">'+(i+1)+'</text>'
- $('rows').innerHTML+='<tr><td>'+(i+1)+'</td><td>'+fmt(x)+' '+unit+'</td><td>'+fmt(H-y)+' '+unit+'</td></tr>'
- })
- $('field').setAttribute('viewBox',[-18*u,-38*u,W+36*u,H+76*u].join(' '))
- $('field').innerHTML=svg
- $('scale').textContent=W+' × '+H+' '+unit+' · End turns Ø '+fmt(2*r)+' '+unit
- $('order').innerHTML=[...seq,seq[0]].map(i=>'<b>'+(i+1)+'</b>').join(' → ')
- legLabels(oldLegs,unit,u,points.map(([x,y])=>({x,y,w:15*u,h:gap/2+30*u})))
- const start=seq[0]
- $('cue').textContent='Start at gate '+(start+1)+' heading '+((start<n)!==(f===2||(!f&&variant))?'right':'left')+'. '+(f?'Next route changes the starting side.':'Next route reverses the figure eight.')+' All gates stay put.'
- $('instructions').textContent='Measure each gate center from the bottom-left corner of the diagram. Place one cone above and one below the center, each with its inside edge '+fmt(gate/2)+' '+small+' from the center.'
+ const name=$('title').textContent
+ draw({name,gates,legacyLegs:oldLegs,length:oldLegs.reduce((v,l)=>v+l.length,0),radius:r},W,H,gap,unit,level,f)
 }
 
-$('next').onclick=()=>{variant=1-variant;render();persist()}
+$('next').onclick=()=>{if(routeCount>1){variant=(variant+1)%routeCount;$('notice').textContent='';render();persist()}}
 window.onbeforeprint=()=>{$('measure').open=true}
 loadSetup(data.setup)
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('sw.js')

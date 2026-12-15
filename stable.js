@@ -14,7 +14,7 @@ function guest(){
  try{return JSON.parse(localStorage.getItem(key))||initial(JSON.parse(localStorage.getItem('rein-route-v1'))||{})}
  catch{return initial()}
 }
-let data=guest(),variant=0,layoutId=""
+let data=guest(),flips=0,variant=0,layoutId=""
 const horse=()=>data.horses.find(h=>h.id===$('animal').value)
 const carriage=()=>data.carts.find(c=>c.id===$('cart').value)
 function selectProfiles(){
@@ -39,12 +39,14 @@ function loadSetup(setup,saved=false){
  useCart()
  $('diameter').value=horse().d
  for(const id of controls)if(setup[id]!=null)$(id).value=setup[id]
- variant=setup.variant||0
+ const oldReverse=!setup.routeVersion&&setup.variant&&setup.focus==='Balanced turns'
+ flips=oldReverse?(1<<(Number(setup.count)/2))-1:setup.flips||0
+ variant=setup.routeVersion?setup.variant||0:0
  $('notice').textContent=''
  render()
 }
 function snapshot(){
- return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant,layoutId}
+ return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant,layoutId,flips,routeVersion:1}
 }
 function persist(){
  if(!form.checkValidity()||($('spacing').value==='custom'&&+$('opening').value<=+$('track').value)){
@@ -74,7 +76,7 @@ form.oninput=e=>{
  if(id==='units')convert($('units').selectedIndex)
  if(id==='animal')$('diameter').value=horse().d
  if(id==='cart')useCart()
- if(['count','difficulty','focus'].includes(id)){variant=0;layoutId=''}
+ if(['count','difficulty','focus'].includes(id)){variant=0;flips=0;layoutId=''}
  if(['track','spacing','opening'].includes(id)&&$('track').validity.valid&&
     ($('spacing').value!=='custom'||+$('opening').value>+$('track').value)){
   Object.assign(carriage(),{w:+$('track').value,spacing:$('spacing').value,opening:$('opening').value})

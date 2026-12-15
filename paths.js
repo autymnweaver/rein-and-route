@@ -71,7 +71,7 @@ function roundTrack(vertices,open,preferred){
 }
 // Test evenly spaced placements against other gates and remote stretches
 // of the track. Keep the best phase so crossings stay free of cones.
-function placeGates(track,count,gap,level){
+function placeGates(track,count,gap,level,returns=false){
  const {at,line,length,open}=track,interval=length/count
  let best=null,score=-Infinity
  for(let j=0;j<(open?21:48);j++){
@@ -85,6 +85,15 @@ function placeGates(track,count,gap,level){
      other=Math.min(other,distance(g,q))
    }
   }
+  if(returns){
+   const behind=gates.some((a,i)=>{
+    const b=gates[i+1]
+    if(!b)return false
+    const projection=(b.x-a.x)*Math.cos(a.angle)+(b.y-a.y)*Math.sin(a.angle)
+    return projection < -gap && Math.abs(Math.sin(b.angle-a.angle))>.24
+   })
+   if(!behind)continue
+  }
   const quality=Math.min(nearest,other*2)+other*.1
   if(nearest>gap*2&&other>gap&&quality>score){best=gates;score=quality}
  }
@@ -95,6 +104,10 @@ function layouts(W,H,count,level,focus,diameter,gap){
  if(size<=pad*2)return []
  const pool=(focus?oneRein:choices)[level][count/2-2]
  const names=new Set([...pool,...(focus?['rail','diagonal','corners','wave','waist']:['eight','weave','wave','waist','bends','diagonal'])])
+ if(focus===3){
+  names.clear()
+  for(const id of [['ripple','eight','wave'],['slant','cross','bends'],['cross','bends','slant']][level].concat(['ripple','eight','wave','weave','waist','hook','slant','cross','bends','dogleg','kite']))names.add(id)
+ }
  const results=[]
  for(const id of names){
   const [name,coords,open=false]=shapes[id]
@@ -105,7 +118,7 @@ function layouts(W,H,count,level,focus,diameter,gap){
   })
   const track=roundTrack(points,open,Math.max(diameter/2,size*[.265,.206,.155][level]))
   if(track.radius+1e-6<diameter/2)continue
-  const gates=placeGates(track,count,gap,level)
+  const gates=placeGates(track,count,gap,level,focus===3)
   if(gates)results.push({...track,gates,name,id})
   if(results.length===3)break
  }

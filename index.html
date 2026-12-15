@@ -41,6 +41,10 @@ dialog form{border:0}textarea{display:block;margin-top:6px;width:100%;resize:ver
 #field text{font-family:system-ui}
 #legs,#rows{font-variant-numeric:tabular-nums}
 @media(max-width:520px){.map{margin-inline:-9px}#tools button{font-size:13px}#title{font-size:20px}#next{padding:8px}}
+.dot{display:inline-block;border:1px solid #214939;border-radius:50%;width:12px;height:12px}.white{background:white}.red{background:#ce3026}
+#switches button[aria-pressed=true]{background:#18543f;color:white}
+button:disabled{opacity:.55;cursor:default}
+@media print{#directions{display:none}}
 </style></head>
 <body><header><nav><div class="brand"><img src="192.png" alt="">Rein &amp; Route</div><span id="accountName">Guest</span></nav></header>
 <main><div class="intro"><div class="tag">Carriage driving &nbsp; / &nbsp; Course planner</div><h1>Cones practice</h1></div>
@@ -50,7 +54,7 @@ dialog form{border:0}textarea{display:block;margin-top:6px;width:100%;resize:ver
 <div class="row"><label>Carriage<select id="cart"></select></label><button type="button" class="link" id="editCart">Edit</button></div>
 <div class="row"><button type="button" class="link" id="newHorse">+ Add equine</button><button type="button" class="link" id="newCart">+ Add carriage</button></div>
 <p id="summary"></p>
-<label>Practice focus<select id="focus"><option>Balanced turns</option><option>Right turns</option><option>Left turns</option></select></label>
+<label>Practice focus<select id="focus"><option>Balanced turns</option><option>Right turns</option><option>Left turns</option><option>Angled returns</option></select></label>
 <label>Difficulty<input id="difficulty" type="range" min="0" max="2" step="1" value="0"></label>
 <div id="levels"><span>Beginner</span><span>Intermediate</span><span>Advanced</span></div>
 <label>Available cones<select id="count"><option>8</option><option>12</option><option>16</option></select></label>
@@ -73,12 +77,13 @@ dialog form{border:0}textarea{display:block;margin-top:6px;width:100%;resize:ver
 <p id="info"></p><div id="warning" role="alert">Loading course… If this message stays here, refresh the page while online.</div>
 <div class="actions"><button class="primary" id="save">Save course</button><button id="browse">My courses</button><button id="print" onclick="window.print()">Print plan</button></div>
 <p id="notice" role="status"></p><div id="plan"><div class="row" id="tools"><button id="layout">New layout</button><button id="distances" aria-pressed="false">Show distances</button></div>
-<div class="map"><svg id="field" role="img" aria-label="Course diagram with orange cones and arrows showing travel direction"></svg></div>
-<div class="row"><small id="scale"></small><small>● Cones shown enlarged</small></div>
+<div class="map"><svg id="field" role="img" aria-label="Course diagram with red and white cones and arrows showing travel direction"></svg></div>
+<div class="row"><small id="scale"></small><small><span class="dot white"></span> White left &nbsp; <span class="dot red"></span> Red right</small></div>
+<details id="directions"><summary>Swap cone colors</summary><p>Choose a gate to reverse its direction. Its cones stay in place. Highlighted gates have been reversed.</p><div class="actions" id="switches"></div><div class="actions"><button id="all">Swap all</button><button id="restore">Reset directions</button></div></details>
 <div id="order" aria-live="polite"></div><p id="cue"></p>
 <details id="measure"><summary>Gate measurements</summary><p id="instructions"></p>
 <table><thead><tr><th>Gate</th><th>From left</th><th>From bottom</th></tr></thead><tbody id="rows"></tbody></table>
-<div id="pairs"><p>Inside edges of each cone pair, measured from the same corner.</p><table><thead><tr><th>Gate</th><th>Left / bottom A</th><th>Left / bottom B</th></tr></thead><tbody id="edges"></tbody></table></div>
+<div id="pairs"><p>Inside edges of each cone pair, measured from the same corner. Each pair of numbers gives distance from the left / from the bottom.</p><table><thead><tr><th>Gate</th><th>White (left)</th><th>Red (right)</th></tr></thead><tbody id="edges"></tbody></table></div>
 <p>Approximate distances between gate centers.</p><table><thead><tr><th>Leg</th><th>Along route</th><th>Straight line</th></tr></thead><tbody id="legs"></tbody></table></details></div>
 </section></div><footer><small>Practice sketch only. Sample measurements are illustrative. The planner does not check obstacles, turning clearance along the route or ADS compliance. Review the layout with your instructor before driving.</small></footer></main>
 <dialog id="panel"><form id="editor">
@@ -86,4 +91,4 @@ dialog form{border:0}textarea{display:block;margin-top:6px;width:100%;resize:ver
 <div id="fields"></div><p role="alert" id="problem"></p>
 <div class="actions"><button class="primary" id="submit">Save</button></div>
 </form></dialog>
-<script src="stable.js?v=5"></script><script src="paths.js?v=5"></script><script src="map.js?v=5"></script><script src="app.js?v=5"></script></body></html>
+<script src="stable.js?v=6"></script><script src="paths.js?v=6"></script><script src="directed.js?v=6"></script><script src="map.js?v=6"></script><script src="app.js?v=6"></script></body></html>

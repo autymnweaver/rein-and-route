@@ -1,12 +1,12 @@
-const version='rein-route-5'
-const assets=['./','index.html','paths.js?v=5','map.js?v=5','app.js?v=5','stable.js?v=5','manifest.webmanifest','192.png','512.png']
+const version='rein-route-6'
+const assets=['./','index.html','paths.js?v=6','directed.js?v=6','map.js?v=6','app.js?v=6','stable.js?v=6','manifest.webmanifest','192.png','512.png']
 self.oninstall=event=>event.waitUntil((async()=>{
  const cache=await caches.open(version)
  await cache.addAll(assets.map(path=>new Request(path,{cache:'reload'})))
  await self.skipWaiting()
 })())
 self.onactivate=event=>event.waitUntil((async()=>{
- for(const old of ['rein-route-1','rein-route-2','rein-route-3','rein-route-4' ])await caches.delete(old)
+ for(const old of ['rein-route-1','rein-route-2','rein-route-3','rein-route-4','rein-route-5'])await caches.delete(old)
  await self.clients.claim()
 })())
 self.onfetch=event=>{
