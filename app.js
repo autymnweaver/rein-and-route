@@ -1,22 +1,3 @@
-const $=id=>document.getElementById(id), form=$('settings')
-const key='rein-route-v1', controls=['animal','cart','focus','count','length','width','units']
-let data={},variant=0
-try{data=JSON.parse(localStorage.getItem(key))||{}}catch{}
-for(const id of controls)if(data[id]!=null)$(id).value=data[id]
-function equine(){
- const a=data[$('animal').value]||{}
- $('nickname').value=a.name||''
- $('diameter').value=a.d??40
-}
-function profiles(){
- equine()
- const c=data[$('cart').value]||{}
- $('track').value=c.w??60
- $('spacing').value=c.spacing??(c.e!=null?'custom':'35')
- $('opening').value=c.opening??(c.e!=null?Number(c.w)+Number(c.e):'')
-}
-profiles()
-const fmt=n=>+n.toFixed(2)
 function render(){
  const metric=$('units').selectedIndex, unit=metric?'m':'ft',small=metric?'cm':'in'
  document.querySelectorAll('.large').forEach(x=>x.textContent=unit)
@@ -33,13 +14,18 @@ function render(){
  const r=Math.min(W*.215,H*.26), mid=H/2, gap=gate/(metric?100:12)
  const left=r+W*.085,right=W-left,step=Math.min(W*.052,(right-left)*.18)
  const error=!form.checkValidity()||![W,H,r,gate].every(Number.isFinite)?'Check the field and profile measurements.':2*r<+$('diameter').value?'The end turns are smaller than the selected turning diameter. Increase the field size.':gap>=Math.min(H-2*r,2*r,step*2)?'The gates are too wide for this layout. Check your measurements.':''
- $('warning').textContent=issue||error
- $('plan').hidden=!!(issue||error)
- $('next').disabled=!!(issue||error)
+ const invalid=issue||error
+ const preview=invalid&&$('field').childElementCount>0
+ $('warning').textContent=invalid+(preview?' Showing the last valid plan.':'')
+ $('plan').hidden=!!invalid&&!preview
+ $('measure').hidden=!!invalid
+ $('summary').textContent=[horse().level,horse().goals].filter(Boolean).join(' · ')
+ $('save').disabled=$('print').disabled=$('next').disabled=!!(issue||error)
+ if(invalid)return
  $('number').textContent='Route '+(variant+1)+' of 2'
  $('title').textContent=['Figure eight','Right-hand oval','Left-hand oval'][f]
- $('info').textContent=[$('nickname').value||$('animal').value,$('cart').value,2*n+' gates',issue?'':fmt(gate)+' '+small+' opening'].filter(Boolean).join(' · ')
- if(issue||error)return
+ $('info').textContent=[horse().name,carriage().name,2*n+' gates',issue?'':fmt(gate)+' '+small+' opening'].filter(Boolean).join(' · ')
+
  const points=[]
  for(let i=0;i<n;i++)points.push([left+i*step,mid-r])
  for(let i=0;i<n;i++)points.push([right-i*step,mid+r])
@@ -86,32 +72,8 @@ function render(){
  $('cue').textContent='Start at gate '+(start+1)+' heading '+((start<n)!==(f===2||(!f&&variant))?'right':'left')+'. '+(f?'Next route changes the starting side.':'Next route reverses the figure eight.')+' All gates stay put.'
  $('instructions').textContent='Measure each gate center from the bottom-left corner of the diagram. Place one cone above and one below the center, each with its inside edge '+fmt(gate/2)+' '+small+' from the center.'
 }
-form.oninput=event=>{
- const id=event.target.id
- if(id==='units'){
- data[$('cart').value]={w:$('track').value,spacing:$('spacing').value,opening:$('opening').value}
- const m=$('units').selectedIndex,L=m?.3048:1/.3048,S=m?2.54:1/2.54
- for(const key of ['length','width'])$(key).value=fmt($(key).value*L)
- for(const name of ['Horse','Pony']){let a=data[name]??={};a.d=fmt((a.d??40)*L)}
- for(const name of ['Two-wheel','Four-wheel']){
-  const c=data[name]??={}
-  c.w=fmt((c.w??60)*S)
-  if(c.e!=null)c.e=fmt(c.e*S)
-  if(c.opening)c.opening=fmt(c.opening*S)
- }
- }
- if(id==='units'||id==='cart')profiles()
- if(id==='animal')equine()
- if(id==='focus')variant=0
- render()
- if(!form.checkValidity()||($('spacing').value==='custom'&&+$('opening').value<=+$('track').value)){$('status').textContent='Check measurements to save changes.';return}
- for(const k of controls)data[k]=$(k).value
- data[data.animal]={name:$('nickname').value,d:$('diameter').value}
- data[data.cart]={w:$('track').value,spacing:$('spacing').value,opening:$('opening').value}
- try{localStorage.setItem(key,JSON.stringify(data));$('status').textContent='Saved in this browser.'}catch{$('status').textContent='Storage unavailable.'}
-}
-$('next').onclick=()=>{variant=1-variant;render()}
-$('reset').onclick=()=>{if(confirm('Clear saved profiles and restore sample measurements?')){localStorage.removeItem(key);location.reload()}}
+
+$('next').onclick=()=>{variant=1-variant;render();persist()}
 window.onbeforeprint=()=>{$('measure').open=true}
-render()
+loadSetup(data.setup)
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('sw.js')

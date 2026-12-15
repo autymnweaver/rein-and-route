@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="192.png">
 <meta name="theme-color" content="#154937">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f4eb;color:#173f33;font:16px system-ui}header{background:#123e32;color:white}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#f6f4eb;color:#173f33;font:16px system-ui}header{background:#123e32;color:white}
 nav,main{max-width:1210px;margin:auto;padding:0 4%}nav,.row,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{height:76px}.brand{font:26px Georgia}.brand img{width:44px}
 button,input,select{font:inherit;color:inherit;background:white;border:1px solid #cad3c9;border-radius:8px;padding:10px;width:100%;min-width:0}
 button{cursor:pointer;font-weight:600;width:auto;padding:11px 16px;font-size:14px}button:hover{filter:brightness(.94)}nav button{background:transparent;border-color:#ffffff66}
@@ -20,13 +20,25 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 #warning{color:#933801}footer{padding:20px 0 40px}#reset{margin-top:20px}#next{white-space:nowrap}
 @media(max-width:800px){.grid{display:flex;flex-direction:column}section,form{width:100%;padding:15px}.brand{font-size:21px}h1{font-size:31px}h2{font-size:22px}.intro{margin:20px 0}nav{height:64px}.map{padding:0}.pair{display:flex;gap:10px}.pair label{margin-top:8px}}
 @media print{body,header{background:white;color:black}button,form,.intro{display:none}.grid{display:block}section{border:0}nav{height:55px}svg{max-height:320px}*{print-color-adjust:exact}}
+dialog{border:0;border-radius:16px;color:inherit;padding:0;width:min(94vw,490px);background:#fffefa}dialog::backdrop{background:#082d24a6}
+dialog form{border:0}textarea{display:block;margin-top:6px;width:100%;resize:vertical;min-height:85px;border:1px solid #cad3c9;border-radius:8px;font:16px system-ui;padding:9px;color:inherit}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.actions button{flex:auto}
+.link{background:none;border:none;padding:3px 0;text-decoration:underline;text-underline-offset:3px;color:#25644b}
+#library article{border-bottom:1px solid #dedfd4;padding:16px 0;overflow-wrap:anywhere}
+#library article button{margin-right:8px}
+#summary,#info,#accountName{overflow-wrap:anywhere}
+#accountName{margin:0;max-width:160px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:650px){nav .brand{font-size:18px;gap:5px}nav .brand img{width:30px}nav button{padding:8px}#accountName{max-width:110px}.pair label{width:48%}}
+@media print{.actions,#accountName,dialog{display:none}}
 </style></head>
-<body><header><nav><div class="brand"><img src="192.png" alt="">Rein &amp; Route</div><button onclick="window.print()">Print plan</button></nav></header>
-<main><div class="intro"><div class="tag">Carriage driving &nbsp; / &nbsp; Beginner</div><h1>Cones practice</h1></div>
+<body><header><nav><div class="brand"><img src="192.png" alt="">Rein &amp; Route</div><span id="accountName">Guest</span></nav></header>
+<main><div class="intro"><div class="tag">Carriage driving &nbsp; / &nbsp; Course planner</div><h1>Cones practice</h1></div>
 <div class="grid"><form id="settings" onsubmit="return false">
 <h2>Your setup</h2>
-<div class="pair"><label>Single turnout<select id="animal"><option>Horse</option><option>Pony</option></select></label>
-<label>Carriage<select id="cart"><option>Two-wheel</option><option>Four-wheel</option></select></label></div>
+<div class="row"><label>Horse or pony<select id="animal"></select></label><button type="button" class="link" id="editHorse">Edit</button></div>
+<div class="row"><label>Carriage<select id="cart"></select></label><button type="button" class="link" id="editCart">Edit</button></div>
+<div class="row"><button type="button" class="link" id="newHorse">+ Add equine</button><button type="button" class="link" id="newCart">+ Add carriage</button></div>
+<p id="summary"></p>
 <div class="pair"><label>Practice focus<select id="focus"><option>Balanced turns</option><option>Right turns</option><option>Left turns</option></select></label>
 <label>Available cones<select id="count"><option>8</option><option>12</option><option>16</option></select></label></div>
 <label>Cone spacing<select id="spacing">
@@ -39,21 +51,23 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <small>Measure across the outside of the widest pair of wheels at ground level.</small>
 <p id="gapNote" aria-live="polite"></p>
 <details open><summary>Practice field</summary>
-<div class="row"><label>Length<input id="length" type="number" min="1" step="any" value="240"></label><label>Width<input id="width" type="number" min="1" step="any" value="140"></label></div>
+<div class="row"><label>Length<input id="length" required type="number" min="1" step="any" value="240"></label><label>Width<input id="width" required type="number" min="1" step="any" value="140"></label></div>
 <label>Units<select id="units"><option>Feet / inches</option><option>Meters / cm</option></select></label>
 <small id="example">Sample dimensions. Enter your measurements here.</small></details>
-<details><summary>Turnout profiles</summary>
-<label>Equine name<input id="nickname" placeholder="Optional"></label>
-<label>Turning diameter (<span class="large"></span>)<input type="number" min="1" step="any" id="diameter" value="40"></label>
-<p>Sample values. Measurements save separately for each equine and carriage.</p></details>
-<button type="button" id="reset">Restore sample setup</button>
+<input type="hidden" id="diameter">
 <p id="status"></p></form>
 <section><div class="row"><div><div class="tag" id="number"></div><h2 id="title"></h2></div><button class="primary" id="next">Next route ↻</button></div>
-<p id="info"></p><div id="warning" role="alert"></div>
-<div id="plan"><div class="map"><svg id="field" role="img" aria-label="Course diagram with orange cones and arrows showing travel direction"></svg></div>
+<p id="info"></p><div id="warning" role="alert">Loading course… If this message stays here, refresh the page while online.</div>
+<div class="actions"><button class="primary" id="save">Save course</button><button id="browse">My courses</button><button id="print" onclick="window.print()">Print plan</button></div>
+<p id="notice" role="status"></p><div id="plan"><div class="map"><svg id="field" role="img" aria-label="Course diagram with orange cones and arrows showing travel direction"></svg></div>
 <div class="row"><small id="scale"></small><small>● Cones shown enlarged</small></div>
 <div id="order" aria-live="polite"></div><p id="cue"></p>
 <details id="measure"><summary>Gate measurements</summary><p id="instructions"></p>
 <table><thead><tr><th>Gate</th><th>From left</th><th>From bottom</th></tr></thead><tbody id="rows"></tbody></table></details></div>
 </section></div><footer><small>Practice sketch only. Sample measurements are illustrative. The planner does not check obstacles, turning clearance along the route or ADS compliance. Review the layout with your instructor before driving.</small></footer></main>
-<script src="app.js"></script></body></html>
+<dialog id="panel"><form id="editor">
+<div class="row"><h2 id="heading"></h2><button type="button" id="close" aria-label="Close">×</button></div>
+<div id="fields"></div><p role="alert" id="problem"></p>
+<div class="actions"><button class="primary" id="submit">Save</button></div>
+</form></dialog>
+<script src="stable.js?v=4"></script><script src="app.js?v=4"></script></body></html>
