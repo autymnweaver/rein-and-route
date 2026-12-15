@@ -20,7 +20,7 @@ const shapes={
  rail:['Long diagonal',[[0,0],[1,0],[1,.44],[.33,1],[0,1]]]
 }
 const choices=[
- [['eight','waist','wave'],['weave','wave','eight'],['bends','weave','slant']],
+ [['waist','eight','wave'],['wave','weave','eight'],['diagonal','bends','weave','slant']],
  [['wave','slant','eight'],['ripple','waist','slant'],['slant','bends','weave']],
  [['slant','bends','ripple'],['bends','cross','slant'],['cross','ripple','hook']]
 ]
@@ -71,11 +71,11 @@ function roundTrack(vertices,open,preferred){
 }
 // Test evenly spaced placements against other gates and remote stretches
 // of the track. Keep the best phase so crossings stay free of cones.
-function placeGates(track,count,gap,level,returns=false){
+function placeGates(track,count,gap,level,returns=false,rand=null){
  const {at,line,length,open}=track,interval=length/count
  let best=null,score=-Infinity
  for(let j=0;j<(open?21:48);j++){
-  const gates=Array.from({length:count},(_,i)=>at(interval*(i+(open ? .24+.026*j : (j+.5)/48)+[.08,.15,.23][level]*Math.sin((i+.25)*Math.PI*2*(count/2-1)/count))))
+  const gates=Array.from({length:count},(_,i)=>at(interval*(i+(rand?(rand()-.5)*[.18,.29,.36][level]:0)+(open ? .24+.026*j : (j+.5)/48)+[.08,.15,.23][level]*Math.sin((i+.25)*Math.PI*2*(count/2-1)/count))))
   let nearest=Infinity,other=Infinity
   for(const [i,g] of gates.entries()){
    for(let k=0;k<i;k++)nearest=Math.min(nearest,distance(g,gates[k]))
@@ -99,7 +99,11 @@ function placeGates(track,count,gap,level,returns=false){
  }
  return best
 }
-function layouts(W,H,count,level,focus,diameter,gap){
+function layouts(W,H,count,level,focus,diameter,gap,preferred=''){
+ if(preferred.startsWith('~')){
+  const generated=randomLayout(preferred,W,H,count,level,focus,diameter,gap)
+  if(generated)return [generated]
+ }
  const size=Math.min(W,H),pad=Math.max(size*.105,gap*1.05)
  if(size<=pad*2)return []
  const pool=(focus?oneRein:choices)[level][count/2-2]
@@ -109,7 +113,8 @@ function layouts(W,H,count,level,focus,diameter,gap){
   for(const id of [['ripple','eight','wave'],['slant','cross','bends'],['cross','bends','slant']][level].concat(['ripple','eight','wave','weave','waist','hook','slant','cross','bends','dogleg','kite']))names.add(id)
  }
  const results=[]
- for(const id of names){
+ for(const id of new Set([preferred,...names])){
+  if(!names.has(id))continue
   const [name,coords,open=false]=shapes[id]
   const points=coords.map(([x,y])=>{
    if(focus===2)y=1-y
@@ -120,7 +125,97 @@ function layouts(W,H,count,level,focus,diameter,gap){
   if(track.radius+1e-6<diameter/2)continue
   const gates=placeGates(track,count,gap,level,focus===3)
   if(gates)results.push({...track,gates,name,id})
-  if(results.length===3)break
+  if(gates)break
  }
  return results
+}
+// Each roll has its own seed. Replaying it never depends on earlier rolls.
+function randomLayout(id,W,H,count,level,focus,diameter,gap){
+ let seed=Number(id.slice(1))
+ function rand(){
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0
+  return seed/4294967296
+ }
+ const between=(a,b)=>a+(b-a)*rand()
+ const pick=items=>items[Math.floor(rand()*items.length)]
+ const size=Math.min(W,H),pad=Math.max(size*.105,gap*1.05)
+ if(size<=2*pad)return
+ const sided=focus===1||focus===2
+ const group=level===0&&focus!==3?pick(['loop','turn','scallop','loop','sweep']):pick(sided?['loop','scallop','turn','turn']:focus===3?
+  ['switch','crossing','switch','combined','scallop']:['switch','crossing','scallop','combined','loop'])
+ const depth=[.28,.39,.50][level]
+ let coords,name,open=false
+ if(group==='sweep'){
+  const peak=between(.22,.4)
+  coords=[[0,.06],[between(.35,.65),peak],[1,.03],[1,1],[between(.35,.65),1-peak*.45],[0,.98]]
+  name='Shallow bends'
+ }else if(group==='loop'){
+  // Walk around a ring of unevenly spaced points, stretching it across the field.
+  const n=pick([5,6,7,8]),offset=rand()*Math.PI
+  coords=Array.from({length:n},(_,i)=>{
+   const a=offset+2*Math.PI*(i+between(-.18,.18))/n
+   const r=between(.68,1)
+   return [Math.cos(a)*r,Math.sin(a)*r]
+  })
+  for(const axis of [0,1]){
+   const values=coords.map(p=>p[axis]),min=Math.min(...values),range=Math.max(...values)-min
+   for(const p of coords)p[axis]=(p[axis]-min)/range
+  }
+  name=pick(['Sweep','Bending loop','Perimeter turns'])
+ }else if(group==='scallop'){
+  const edge=n=>Array.from({length:n+1},(_,i)=>[
+   (i===0||i===n?i:i+between(-.25,.25))/n,
+   i%2?between(.16,depth):between(0,.09)])
+  const top=edge(pick([2,3,4])),bottom=edge(pick([1,2,3,4]))
+  coords=[...top,...bottom.map(([x,y])=>[1-x,1-y*.82])]
+  name='Offset bends'
+ }else if(group==='switch'){
+  const middle=between(.4,.6),tilt=between(-.11,.11)
+  coords=[[0,between(0,.15)],[1,0],[1,middle-tilt],[0,middle+tilt],[0,1],[1,between(.82,1)]]
+  if(level&&rand()<.6)coords.splice(1,0,[between(.28,.7),between(.12,.28)])
+  open=true
+  name='Switchbacks'
+ }else if(group==='crossing'){
+  const a=between(.14,.31),b=between(.14,.31)
+  coords=[[0,between(0,.2)],[a,0],[1-b,between(.78,1)],[1,1],[1,between(0,.18)],[1-a,0],[b,1],[0,between(.8,1)]]
+  name='Crossing diagonals'
+ }else{
+  const pool=group==='turn'?['pear','kite','corners','dogleg','diagonal','pocket','hook','rail','waist','wave']:
+    ['eight','slant','cross','ripple','wave','bends','waist','hook','dogleg','weave']
+  const template=shapes[pick(pool)]
+  name=template[0]
+  open=!!template[2]
+  coords=template[1].map(([x,y])=>[x+between(-.09,.09),y+between(-.13,.13)].map(v=>Math.max(0,Math.min(1,v))))
+ }
+ const mirror=sided?focus===2:rand()<.5,rotate=rand()<.5
+ const points=coords.map(([x,y])=>{
+  if(mirror)y=1-y
+  if(rotate){x=1-x;y=1-y}
+  if(H>W)[x,y]=[1-y,x]
+  return {x:pad+x*(W-2*pad),y:pad+y*(H-2*pad)}
+ })
+ if(points.some((p,i)=>distance(p,points[(i+1)%points.length])<size*.04))return
+ const track=roundTrack(points,open,Math.max(diameter/2,size*[.265,.206,.155][level]*between(.92,1.15)))
+ if(!Number.isFinite(track.length)||track.radius<diameter/2||track.length<count*gap*2)return
+ const gates=placeGates(track,count,gap,level,focus===3,rand)
+ if(!gates)return
+ return {...track,gates,name,id,group}
+}
+function rollLayout(args,current,recent){
+ let fallback
+ for(let attempt=0;attempt<120;attempt++){
+  const id='~'+crypto.getRandomValues(new Uint32Array(1))[0]
+  const candidate=randomLayout(id,...args)
+  if(!candidate||candidate.id===current?.id)continue
+  // Compare actual gate positions irrespective of their driving order.
+  const similar=recent.some(previous=>candidate.gates.every(g=>
+   previous.some(p=>distance(g,p)<Math.min(args[0],args[1])*.075)))
+  if(similar)continue
+  if(attempt<18&&(candidate.name===current?.name||candidate.group===current?.group))continue
+  const [W,H,,level,,diameter,gap,run,finish]=args
+  const total=directedRoutes(candidate,W,H,gap,diameter,0,run,level,finish,true).length
+  if(total>1)return candidate
+  if(total)fallback??=candidate
+ }
+ return fallback
 }

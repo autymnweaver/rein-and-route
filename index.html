@@ -45,6 +45,14 @@ dialog form{border:0}textarea{display:block;margin-top:6px;width:100%;resize:ver
 #switches button[aria-pressed=true]{background:#18543f;color:white}
 button:disabled{opacity:.55;cursor:default}
 @media print{#directions{display:none}}
+#reroute{margin:8px 0;gap:6px}#reroute button{padding:9px 8px}
+#pickOrder{font-size:20px;font-weight:600;color:#184c39;min-height:32px}
+#pickGates button{flex:0 0 44px}
+@media(max-width:480px){#tools{justify-content:start}#tools button{flex:auto}#reroute button{font-size:13px}}
+#order button{width:32px;height:32px;border-radius:50%;padding:0;color:white;background:#184c39;border:0;font-size:16px}
+#order button[aria-pressed=true]{background:#124ebe}
+@media print{#order button{display:inline-block}#highlight{display:none}.leg{opacity:1!important;stroke:#18543f!important}}
+.finish{display:flex;align-items:center;gap:9px;cursor:pointer}.finish input{width:19px;height:19px;margin:0;accent-color:#18543f}
 </style></head>
 <body><header><nav><div class="brand"><img src="192.png" alt="">Rein &amp; Route</div><span id="accountName">Guest</span></nav></header>
 <main><div class="intro"><div class="tag">Carriage driving &nbsp; / &nbsp; Course planner</div><h1>Cones practice</h1></div>
@@ -57,6 +65,14 @@ button:disabled{opacity:.55;cursor:default}
 <label>Practice focus<select id="focus"><option>Balanced turns</option><option>Right turns</option><option>Left turns</option><option>Angled returns</option></select></label>
 <label>Difficulty<input id="difficulty" type="range" min="0" max="2" step="1" value="0"></label>
 <div id="levels"><span>Beginner</span><span>Intermediate</span><span>Advanced</span></div>
+<small id="difficultyHint"></small>
+<label class="finish"><input id="finish" type="checkbox">Finish at the starting gate</label>
+<label>Planned gait<select id="gait"><option>General practice</option><option>Trot</option><option>Canter</option></select></label>
+<div id="pace" hidden>
+<label>Minimum turn diameter (<span class="large"></span>)<input id="turnSpace" type="number" min="0.01" step="any" required inputmode="decimal"></label>
+<label>Straight approach and exit (<span class="large"></span> each)<input id="run" type="number" min="0.01" step="any" required inputmode="decimal"></label>
+<small id="paceHint"></small>
+</div>
 <label>Available cones<select id="count"><option>8</option><option>12</option><option>16</option></select></label>
 <label>Cone spacing<select id="spacing">
 <option value="35">ADS Training (+35 cm)</option>
@@ -76,19 +92,20 @@ button:disabled{opacity:.55;cursor:default}
 <section><div class="row"><div><div class="tag" id="number"></div><h2 id="title"></h2></div><button class="primary" id="next">Next route ↻</button></div>
 <p id="info"></p><div id="warning" role="alert">Loading course… If this message stays here, refresh the page while online.</div>
 <div class="actions"><button class="primary" id="save">Save course</button><button id="browse">My courses</button><button id="print" onclick="window.print()">Print plan</button></div>
-<p id="notice" role="status"></p><div id="plan"><div class="row" id="tools"><button id="layout">New layout</button><button id="distances" aria-pressed="false">Show distances</button></div>
+<p id="notice" role="status"></p><div id="plan"><div class="row" id="tools"><button class="primary" id="layout">Random layout</button><button id="previous">Previous layout</button><button id="distances" aria-pressed="false">Show distances</button></div>
+<div class="actions" id="reroute"><button id="complex">More crossings</button><button id="choose">Choose gate order</button></div>
 <div class="map"><svg id="field" role="img" aria-label="Course diagram with red and white cones and arrows showing travel direction"></svg></div>
 <div class="row"><small id="scale"></small><small><span class="dot white"></span> White left &nbsp; <span class="dot red"></span> Red right</small></div>
 <details id="directions"><summary>Swap cone colors</summary><p>Choose a gate to reverse its direction. Its cones stay in place. Highlighted gates have been reversed.</p><div class="actions" id="switches"></div><div class="actions"><button id="all">Swap all</button><button id="restore">Reset directions</button></div></details>
-<div id="order" aria-live="polite"></div><p id="cue"></p>
+<div id="order" aria-live="polite"></div><small id="highlight"></small><p id="cue"></p>
 <details id="measure"><summary>Gate measurements</summary><p id="instructions"></p>
 <table><thead><tr><th>Gate</th><th>From left</th><th>From bottom</th></tr></thead><tbody id="rows"></tbody></table>
 <div id="pairs"><p>Inside edges of each cone pair, measured from the same corner. Each pair of numbers gives distance from the left / from the bottom.</p><table><thead><tr><th>Gate</th><th>White (left)</th><th>Red (right)</th></tr></thead><tbody id="edges"></tbody></table></div>
 <p>Approximate distances between gate centers.</p><table><thead><tr><th>Leg</th><th>Along route</th><th>Straight line</th></tr></thead><tbody id="legs"></tbody></table></details></div>
-</section></div><footer><small>Practice sketch only. Sample measurements are illustrative. The planner does not check obstacles, turning clearance along the route or ADS compliance. Review the layout with your instructor before driving.</small></footer></main>
+</section></div><footer><small>Practice sketch only. Sample measurements are illustrative. The route models the centerline only. It does not check speed, footing, carriage swing, obstacles or ADS compliance. Review the layout with your instructor before driving.</small></footer></main>
 <dialog id="panel"><form id="editor">
 <div class="row"><h2 id="heading"></h2><button type="button" id="close" aria-label="Close">×</button></div>
 <div id="fields"></div><p role="alert" id="problem"></p>
 <div class="actions"><button class="primary" id="submit">Save</button></div>
 </form></dialog>
-<script src="stable.js?v=6"></script><script src="paths.js?v=6"></script><script src="directed.js?v=6"></script><script src="map.js?v=6"></script><script src="app.js?v=6"></script></body></html>
+<script src="stable.js?v=7"></script><script src="paths.js?v=7"></script><script src="directed.js?v=7"></script><script src="map.js?v=7"></script><script src="app.js?v=7"></script></body></html>

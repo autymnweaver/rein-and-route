@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id), form=$('settings')
-const key='rein-route-stable-v2', controls=['animal','cart','focus','count','length','width','units','track','spacing','opening','diameter','difficulty']
+const key='rein-route-stable-v2', controls=['animal','cart','focus','count','length','width','units','track','spacing','opening','diameter','difficulty','gait','turnSpace','run']
 const fmt=n=>+n.toFixed(2)
 function initial(old={}){
  const metric=old.units==='Meters / cm'
@@ -14,6 +14,7 @@ function guest(){
  try{return JSON.parse(localStorage.getItem(key))||initial(JSON.parse(localStorage.getItem('rein-route-v1'))||{})}
  catch{return initial()}
 }
+let savedOrder=null,classicRoute=false
 let data=guest(),flips=0,variant=0,layoutId=""
 const horse=()=>data.horses.find(h=>h.id===$('animal').value)
 const carriage=()=>data.carts.find(c=>c.id===$('cart').value)
@@ -31,8 +32,13 @@ function useCart(){
  $('opening').value=c.opening
 }
 function loadSetup(setup,saved=false){
+ savedOrder=setup.order||null
+ classicRoute=!!(setup.classicRoute||saved&&setup.routeVersion!==2)
  layoutId=setup.layoutId??(saved?'legacy':'')
  $('difficulty').value=setup.difficulty??0
+ $('finish').checked=setup.finish??(classicRoute&&!setup.flips&&!(shapes[layoutId]?.[2])&&!setup.variant)
+ $('gait').selectedIndex=0
+ $('turnSpace').value=$('run').value=''
  selectProfiles()
  $('animal').value=setup.animal
  $('cart').value=setup.cart
@@ -42,14 +48,15 @@ function loadSetup(setup,saved=false){
  const oldReverse=!setup.routeVersion&&setup.variant&&setup.focus==='Balanced turns'
  flips=oldReverse?(1<<(Number(setup.count)/2))-1:setup.flips||0
  variant=setup.routeVersion?setup.variant||0:0
+ if(!saved&&setup.routeVersion!==2&&+setup.difficulty===2&&variant===0)variant=-1
  $('notice').textContent=''
  render()
 }
 function snapshot(){
- return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant,layoutId,flips,routeVersion:1}
+ return {...Object.fromEntries(controls.map(id=>[id,$(id).value])),variant,layoutId,flips,classicRoute,order:availableRoutes[variant]?orderOf(availableRoutes[variant]).join(''):null,finish:$('finish').checked,routeVersion:2}
 }
 function persist(){
- if(!form.checkValidity()||($('spacing').value==='custom'&&+$('opening').value<=+$('track').value)){
+ if(!routeCount||!form.checkValidity()||($('spacing').value==='custom'&&+$('opening').value<=+$('track').value)){
   $('status').textContent='Check measurements to save changes.'
   return false
  }
@@ -63,20 +70,25 @@ function storeData(){
 function convert(metric){
  const L=metric ? 0.3048 : 1/0.3048,S=metric?2.54:1/2.54
  const scale=(obj,id,factor)=>{if(obj[id])obj[id]=fmt(obj[id]*factor)}
- for(const id of ['length','width','diameter'])scale($(id),'value',L)
+ for(const id of ['length','width','diameter','turnSpace','run'])scale($(id),'value',L)
  for(const id of ['track','opening'])scale($(id),'value',S)
  for(const h of data.horses)scale(h,'d',L)
  for(const c of data.carts)for(const id of ['w','opening','overall','shafts','wheelbase','bodyWidth'])scale(c,id,S)
 }
 form.oninput=e=>{
  const id=e.target.id
+ if(['focus','difficulty','count','finish','gait'].includes(id))classicRoute=false
  if(id==='spacing'&&$('spacing').value==='custom'&&!$('opening').value){
   $('opening').value=fmt(+$('track').value+Number(carriage().spacing==='30'?30:35)/($('units').selectedIndex?1:2.54))
  }
+ if(['gait','animal','cart'].includes(id)){
+  $('turnSpace').value=$('run').value=''
+ }
+ if(['gait','turnSpace','run','finish'].includes(id))variant=-1
  if(id==='units')convert($('units').selectedIndex)
  if(id==='animal')$('diameter').value=horse().d
  if(id==='cart')useCart()
- if(['count','difficulty','focus'].includes(id)){variant=0;flips=0;layoutId=''}
+ if(['count','difficulty','focus'].includes(id)){variant=-1;flips=0;layoutId=''}
  if(['track','spacing','opening'].includes(id)&&$('track').validity.valid&&
     ($('spacing').value!=='custom'||+$('opening').value>+$('track').value)){
   Object.assign(carriage(),{w:+$('track').value,spacing:$('spacing').value,opening:$('opening').value})
