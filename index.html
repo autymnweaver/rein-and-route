@@ -54,6 +54,19 @@ button:disabled{opacity:.55;cursor:default}
 @media print{#order button{display:inline-block}#highlight{display:none}.leg{opacity:1!important;stroke:#18543f!important}}
 .finish{display:flex;align-items:center;gap:9px;cursor:pointer}.finish input{width:19px;height:19px;margin:0;accent-color:#18543f}
 @media print{#numberMode{display:none}}
+section.picking :is(#next,#tools,#reroute,#notice,#numberMode,#directions,#order,#highlight,#cue,#measure,#dimensions,.leg,.map .routeArrow,#picker ~ *),section.picking>.actions{display:none}
+.picking .gate{cursor:default}
+.picking .gate.allowed{cursor:pointer}
+.picking .gate .badge{fill:#778379;stroke:white;stroke-width:1px;vector-effect:non-scaling-stroke}
+.picking .gate.chosen .badge{fill:#96531e}
+.picking .gate.allowed .badge{fill:#126342}
+.picking .gate.allowed:hover .badge{fill:#13835a}
+.picking .gate text{fill:white;user-select:none}
+#pickOrder{font-size:17px}
+#pickGates{margin-top:4px;gap:5px}
+#pickGates button{flex:1;max-width:48px;min-width:28px;padding:9px 0}
+#picker .actions button{padding:10px 8px}
+#picker small{display:block;margin-top:10px}
 </style></head>
 <body><header><nav><div class="brand"><img src="192.png" alt="">Rein &amp; Route</div><span id="accountName">Guest</span></nav></header>
 <main><div class="intro"><div class="tag">Carriage driving &nbsp; / &nbsp; Course planner</div><h1>Cones practice</h1></div>
@@ -95,7 +108,15 @@ button:disabled{opacity:.55;cursor:default}
 <div class="actions"><button class="primary" id="save">Save course</button><button id="browse">My courses</button><button id="print" onclick="window.print()">Print plan</button></div>
 <p id="notice" role="status"></p><div id="plan"><div class="row" id="tools"><button class="primary" id="layout">Random layout</button><button id="previous">Previous layout</button><button id="distances" aria-pressed="false">Show distances</button></div>
 <div class="actions" id="reroute"><button id="complex">More crossings</button><button id="choose">Choose gate order</button></div>
+<p id="pickHint" hidden>Tap the green gate numbers in driving order. Gray gates are unavailable for the next step.</p>
 <div class="map"><svg id="field" role="img" aria-label="Course diagram with red and white cones and arrows showing travel direction"></svg></div>
+<div id="picker" hidden>
+<div id="pickOrder" aria-live="polite"></div>
+<div id="pickGates" class="actions"></div>
+<p id="matches"></p>
+<div class="actions"><button id="undoGate">Undo</button><button id="clearGates">Start over</button><button id="cancelOrder">Cancel</button><button id="applyOrder" class="primary">Use route</button></div>
+<small id="renumber"></small>
+</div>
 <div class="row"><small id="scale"></small><small><span class="dot white"></span> White left &nbsp; <span class="dot red"></span> Red right</small></div>
 <label class="finish" id="numberMode"><input id="fixedNumbers" type="checkbox">Keep gate numbers fixed when changing routes</label>
 <details id="directions"><summary>Swap cone colors</summary><p>Choose a gate to reverse its direction. Its cones stay in place. Highlighted gates have been reversed.</p><div class="actions" id="switches"></div><div class="actions"><button id="all">Swap all</button><button id="restore">Reset directions</button></div></details>
@@ -110,4 +131,4 @@ button:disabled{opacity:.55;cursor:default}
 <div id="fields"></div><p role="alert" id="problem"></p>
 <div class="actions"><button class="primary" id="submit">Save</button></div>
 </form></dialog>
-<script src="stable.js?v=8"></script><script src="paths.js?v=8"></script><script src="directed.js?v=8"></script><script src="map.js?v=8"></script><script src="app.js?v=8"></script></body></html>
+<script src="stable.js?v=9"></script><script src="paths.js?v=9"></script><script src="directed.js?v=9"></script><script src="map.js?v=9"></script><script src="app.js?v=9"></script></body></html>

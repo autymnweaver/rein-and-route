@@ -142,12 +142,13 @@ function draw(track,W,H,gap,unit,level,focus){
  for(let i=0;i<legs.length;i++)svg+='<polyline class="leg" points="'+line.slice(i*121,i*121+121).map(p=>p.x.toFixed(4)+','+p.y.toFixed(4)).join(' ')+'" fill="none" stroke="#18543f" stroke-width="'+3*u+'" stroke-linejoin="round"/>'
  for(const leg of legs){
   const p=leg.point(.45),angle=bearing(leg.point(.449),leg.point(.451))
-  svg+='<path transform="translate('+p.x+' '+p.y+') rotate('+(angle*180/Math.PI)+') scale('+u+')" d="M-8 -7 L9 0 -8 7Z" fill="#124a39"/>'
+  svg+='<path class="routeArrow" transform="translate('+p.x+' '+p.y+') rotate('+(angle*180/Math.PI)+') scale('+u+')" d="M-8 -7 L9 0 -8 7Z" fill="#124a39"/>'
   obstacles.push({x:p.x,y:p.y,w:8*u,h:8*u})
  }
  const pair=p=>fmt(p.x)+' / '+fmt(H-p.y)
  displayIds.forEach((id,i)=>{
   const g=gates[id]
+  svg+='<g class="gate" data-gate="'+(i+1)+'">'
   svg+='<path class="entry" transform="translate('+g.x+' '+g.y+') rotate('+(g.angle*180/Math.PI)+') scale('+u+')" d="M-10 -6 L10 0 -10 6Z" stroke="#fff" stroke-width="1" fill="#113d30"/>'
   obstacles.push({...g,w:11*u,h:11*u})
   const normal=g.angle+Math.PI/2
@@ -164,7 +165,7 @@ function draw(track,W,H,gap,unit,level,focus){
   const pos=room(candidates[0])>=room(candidates[1])?candidates[0]:candidates[1]
   obstacles.push({...pos,w:14*u,h:14*u})
   const start=i===order[0]
-  svg+='<circle cx="'+pos.x+'" cy="'+pos.y+'" r="'+14*u+'" fill="'+(start?'#995020':'#fffef5')+'"/><text x="'+pos.x+'" y="'+pos.y+'" dy=".35em" text-anchor="middle" font-weight="bold" font-size="'+18*u+'" fill="'+(start?'white':'#164536')+'">'+(i+1)+'</text>'
+  svg+='<circle class="badge" cx="'+pos.x+'" cy="'+pos.y+'" r="'+14*u+'" fill="'+(start?'#995020':'#fffef5')+'"/><text x="'+pos.x+'" y="'+pos.y+'" dy=".35em" text-anchor="middle" font-weight="bold" font-size="'+18*u+'" fill="'+(start?'white':'#164536')+'">'+(i+1)+'</text><circle cx="'+pos.x+'" cy="'+pos.y+'" r="'+24*u+'" fill="transparent"/></g>'
  })
  $('field').setAttribute('viewBox',[-35*u,-18*u,W+70*u,H+36*u].join(' '))
  $('field').innerHTML=svg
@@ -180,35 +181,63 @@ function showRoute(index){
  render()
  persist()
 }
+function pickerMode(active){
+ $('picker').hidden=$('pickHint').hidden=!active
+ $('plan').closest('section').classList.toggle('picking',active)
+}
 $('choose').onclick=()=>{
  let prefix=[]
  const all=availableRoutes.map(legs=>orderOf(legs).map(id=>gateNumbers[id-1]))
- panel('Choose gate order','<p>Pick gates using the current map numbers. '+($('fixedNumbers').checked?'Numbers will stay fixed.':'The new route will be numbered in driving order.')+' Only choices that can finish a full route are enabled.</p><p id="pickOrder" aria-live="polite"></p><div class="actions" id="pickGates"></div><div class="actions"><button type="button" id="undoGate">Undo</button><button type="button" id="clearGates">Start over</button></div><p id="matches"></p>','Use route',()=>{
-  const index=all.findIndex(order=>prefix.every((v,i)=>order[i]===v))
-  if(index<0)return
-  $('panel').close()
-  showRoute(index)
+ pickerMode(true)
+ $('renumber').textContent=$('fixedNumbers').checked?'Your gate numbers will stay fixed.':'When you apply the route, gates will be numbered in driving order.'
+ const gates=[...$('field').querySelectorAll('.gate')]
+ const u=Math.min(layoutArgs[0]/760,layoutArgs[1]/380)
+ const draft=document.createElementNS('http://www.w3.org/2000/svg','g')
+ $('field').insertBefore(draft,gates[0])
+ const buttons=gates.map((g,i)=>{
+  const b=document.createElement('button')
+  b.textContent=i+1
+  b.onclick=()=>{prefix.push(i+1);refresh()}
+  g.onclick=()=>b.click()
+  g.querySelector('.badge').setAttribute('r',19*u)
+  g.querySelector('text').setAttribute('font-size',24*u)
+  return b
  })
+ $('pickGates').replaceChildren(...buttons)
  function refresh(){
-  const matches=all.filter(order=>prefix.every((v,i)=>order[i]===v))
-  const allowed=new Set(matches.map(order=>order[prefix.length]))
+  const matches=[],allowed=new Set()
+  all.forEach((order,index)=>{
+   if(prefix.every((v,i)=>order[i]===v)){
+    matches.push(index)
+    allowed.add(order[prefix.length])
+   }
+  })
+  const index=matches[0],complete=prefix.length===all[index].length
   $('pickOrder').textContent=prefix.join(' → ')||'Choose the first gate'
-  $('undoGate').disabled=$('clearGates').disabled=!prefix.length
-  $('submit').textContent=matches.length===1?'Use route':'Complete route for me'
-  $('matches').textContent=matches.length===1?'Route: '+matches[0].join(' → '):matches.length.toLocaleString()+' possible routes'
-  $('pickGates').replaceChildren(...activeTrack.gates.map((_,i)=>{
-   const b=document.createElement('button')
-   b.type='button'
-   b.textContent=i+1
+  $('undoGate').disabled=$('clearGates').disabled=$('applyOrder').disabled=!prefix.length
+  $('applyOrder').textContent=matches.length===1?'Use route':'Complete route for me'
+  $('matches').textContent=complete?'Route complete':matches.length===1?'Only remaining route: '+all[index].join(' → '):matches.length.toLocaleString()+' possible routes'
+  buttons.forEach((b,i)=>{
    b.disabled=!allowed.has(i+1)
-   b.onclick=()=>{prefix.push(i+1);refresh()}
-   return b
-  }))
+   gates[i].classList.toggle('allowed',!b.disabled)
+   gates[i].classList.toggle('chosen',prefix.includes(i+1))
+  })
+  draft.innerHTML=availableRoutes[index].slice(0,Math.max(0,prefix.length-1)).map(leg=>{
+   const points=Array.from({length:121},(_,i)=>leg.point(i/120)).map(p=>p.x+','+p.y).join(' ')
+   return '<polyline points="'+points+'" stroke="#18543f" stroke-width="'+3*u+'" fill="none"/>'
+  }).join('')
+  $('applyOrder').onclick=()=>{showRoute(index);$('choose').focus({preventScroll:true})}
  }
  $('undoGate').onclick=()=>{prefix.pop();refresh()}
  $('clearGates').onclick=()=>{prefix=[];refresh()}
+ $('cancelOrder').onclick=()=>{render();$('choose').focus({preventScroll:true})}
  refresh()
+ $('pickHint').scrollIntoView({block:'start'})
+ buttons.find(b=>!b.disabled)?.focus({preventScroll:true})
 }
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('picker').hidden)$('cancelOrder').click()
+})
 function crossingScore(legs){
  // Use intersections of non-adjacent gate-to-gate chords as a cheap
  // ranking heuristic. Reward changes of line and returns behind a gate.

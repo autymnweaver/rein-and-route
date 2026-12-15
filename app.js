@@ -1,4 +1,5 @@
 function render(){
+ pickerMode(false)
  const metric=$('units').selectedIndex, unit=metric?'m':'ft',small=metric?'cm':'in'
  document.querySelectorAll('.large').forEach(x=>x.textContent=unit)
  document.querySelectorAll('.small').forEach(x=>x.textContent=small)
